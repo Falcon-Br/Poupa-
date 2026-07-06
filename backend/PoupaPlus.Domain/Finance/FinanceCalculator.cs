@@ -15,7 +15,7 @@ public static class FinanceCalculator
             .ToArray();
 
         var income = monthly
-            .Where(transaction => transaction.Kind is TransactionKind.Income)
+            .Where(IsIncome)
             .Sum(transaction => transaction.Amount);
 
         var expenses = monthly
@@ -74,6 +74,11 @@ public static class FinanceCalculator
 
         var percentage = decimal.ToInt32(Math.Round(goal.CurrentAmount / goal.TargetAmount * 100, MidpointRounding.AwayFromZero));
         return Math.Clamp(percentage, 0, 100);
+    }
+
+    private static bool IsIncome(TransactionRecord transaction)
+    {
+        return transaction.Kind is TransactionKind.Income or TransactionKind.FixedIncome or TransactionKind.VariableIncome;
     }
 
     private static bool IsExpense(TransactionRecord transaction)

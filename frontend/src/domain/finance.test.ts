@@ -83,6 +83,24 @@ describe('finance domain', () => {
     })
   })
 
+
+  it('keeps legacy income records in monthly income totals', () => {
+    const legacyIncome: Transaction = {
+      id: 'legacy-income',
+      userId: 'u1',
+      kind: 'income',
+      description: 'Receita antiga',
+      amount: 300,
+      occurredAt: '2026-06-12',
+      createdAt: '2026-06-12T10:00:00.000Z',
+    }
+
+    expect(summarizeMonth([...transactions, legacyIncome], '2026-06')).toEqual({
+      income: 5300,
+      expenses: 1900,
+      balance: 3400,
+    })
+  })
   it('groups monthly expenses by category and excludes income', () => {
     expect(summarizeExpensesByCategory(transactions, categories, '2026-06')).toEqual([
       { categoryId: 'home', name: 'Casa', color: '#176b5b', amount: 1400 },

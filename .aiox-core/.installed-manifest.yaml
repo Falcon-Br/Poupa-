@@ -3,7 +3,7 @@
 # Used for brownfield upgrades to detect changes
 # DO NOT EDIT MANUALLY
 #
-installed_at: '2026-06-19T04:54:47.483Z'
+installed_at: '2026-07-03T20:21:30.847Z'
 installed_from: aiox-core@5.2.9
 installed_version: 5.2.9
 source_manifest_hash: sha256:3baf24723820cfb202940052a87a8b87ddd424cc4835478f9722dcc78216ace8

@@ -70,6 +70,47 @@ describe('planning sync payloads', () => {
     }))
   })
 
+
+  it('maps fixed and variable income transaction kinds in sync payloads', () => {
+    const fixedIncome = createSyncBatchItem({
+      id: 'queue-income-1',
+      userId: 'user-1',
+      entity: 'transaction',
+      entityId: 'transaction-income-1',
+      operation: 'create',
+      status: 'pending',
+      createdAt: '2026-06-19T12:00:00.000Z',
+    }, {
+      id: 'transaction-income-1',
+      userId: 'user-1',
+      kind: 'fixed_income',
+      description: 'Salario',
+      amount: 5000,
+      occurredAt: '2026-06-05',
+      createdAt: '2026-06-05T10:00:00.000Z',
+    })
+
+    const variableIncome = createSyncBatchItem({
+      id: 'queue-income-2',
+      userId: 'user-1',
+      entity: 'transaction',
+      entityId: 'transaction-income-2',
+      operation: 'create',
+      status: 'pending',
+      createdAt: '2026-06-19T12:00:00.000Z',
+    }, {
+      id: 'transaction-income-2',
+      userId: 'user-1',
+      kind: 'variable_income',
+      description: 'Freela',
+      amount: 700,
+      occurredAt: '2026-06-12',
+      createdAt: '2026-06-12T10:00:00.000Z',
+    })
+
+    expect(fixedIncome.payload).toEqual(expect.objectContaining({ kind: 'FixedIncome' }))
+    expect(variableIncome.payload).toEqual(expect.objectContaining({ kind: 'VariableIncome' }))
+  })
   it('posts pending items as a single sync batch request', async () => {
     await pushSyncBatch([
       {
@@ -131,4 +172,3 @@ describe('planning sync payloads', () => {
     expect(fetchMock).toHaveBeenNthCalledWith(3, 'http://localhost:5000/api/sync/push', expect.any(Object))
   })
 })
-

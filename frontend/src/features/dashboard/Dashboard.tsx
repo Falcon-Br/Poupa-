@@ -1,10 +1,11 @@
-﻿import {
+import {
   BarChart2,
   BarChart3,
   CalendarDays,
   CircleDollarSign,
   CheckCircle2,
   Clock3,
+  Eye,
   FileSpreadsheet,
   Gauge,
   LayoutGrid,
@@ -24,7 +25,7 @@
   WifiOff,
   X,
 } from 'lucide-react'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   Bar,
   BarChart,
@@ -37,17 +38,22 @@ import {
   XAxis,
   YAxis,
 } from 'recharts'
+import { CalendarMonthPicker } from '../../components/CalendarPicker'
+import { SelectPicker, type SelectPickerOption } from '../../components/SelectPicker'
 import { formatCurrencyInput, maskCurrencyInput, parseCurrencyInput, validateBudgetInput, validateGoalInput } from '../../data/db'
-import type { BudgetInput, GoalInput } from '../../data/db'
+import type { BudgetInput, GoalInput, TransactionInput } from '../../data/db'
 import {
   createFinancialInsights,
   getGoalProgress,
   projectNextMonth,
+  isExpenseKind,
+  isIncomeKind,
   summarizeExpensesByCategory,
   summarizeExpensesByDayAndCategory,
   summarizeMonth,
 } from '../../domain/finance'
-import type { FinanceSnapshot, SyncQueueItem, TransactionKind } from '../../domain/types'
+import type { FinanceSnapshot, SyncQueueItem, Transaction, TransactionKind } from '../../domain/types'
+import { TransactionForm } from '../transactions/TransactionForm'
 
 export interface DashboardSyncStatus {
   state: 'idle' | 'syncing' | 'success' | 'error'
@@ -64,21 +70,24 @@ interface DashboardProps {
   onDeleteGoal: (goalId: string) => Promise<void>
   onDeleteTransactions: (transactionIds: string[]) => Promise<void>
   onLogout: () => void
+  onUpdateTransaction?: (transactionId: string, input: TransactionInput) => Promise<void>
   onUpdateBudget: (budgetId: string, input: BudgetInput) => Promise<void>
   onUpdateGoal: (goalId: string, input: GoalInput) => Promise<void>
   household?: FinanceSnapshot['household']
+  categoryTools: React.ReactNode
   planningTools: React.ReactNode
-  importTools: React.ReactNode
+  importTools: React.ReactNode | ((controls: { closeImportModal: () => void }) => React.ReactNode)
   sharingTools: React.ReactNode
   children: React.ReactNode
   transactionModal?: React.ReactNode
 }
 
 type ChartMode = 'pie' | 'timeline'
-type KindFilter = 'all' | TransactionKind | 'expenses'
+type KindFilter = 'all' | TransactionKind | 'incomes' | 'expenses'
 type DashboardTab = 'dashboard' | 'transactions' | 'budgets' | 'goals' | 'sharing' | 'reports' | 'settings'
 
 const currency = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' })
+const transactionDescriptionMaxLength = 68
 const currentMonth = () => new Date().toISOString().slice(0, 7)
 type TabItem = { id: DashboardTab; label: string; icon: typeof Gauge }
 const tabItems: TabItem[] = [
@@ -101,10 +110,13 @@ export function Dashboard({
   onDeleteGoal,
   onDeleteTransactions,
   onLogout,
+  onUpdateTransaction,
   onUpdateBudget,
   onUpdateGoal,
   household,
+  categoryTools,
   planningTools,
+  importTools,
   sharingTools,
   children,
   transactionModal,
@@ -115,9 +127,13 @@ export function Dashboard({
   const [kindFilter, setKindFilter] = useState<KindFilter>('all')
   const [categoryFilter, setCategoryFilter] = useState('all')
   const [isTransactionModalOpen, setIsTransactionModalOpen] = useState(false)
+  const [isImportModalOpen, setIsImportModalOpen] = useState(false)
   const [transactionPage, setTransactionPage] = useState(1)
   const [selectedTransactionIds, setSelectedTransactionIds] = useState<string[]>([])
   const [isConfirmDeleteOpen, setIsConfirmDeleteOpen] = useState(false)
+  const [transactionToDelete, setTransactionToDelete] = useState<Transaction | null>(null)
+  const [transactionToEdit, setTransactionToEdit] = useState<Transaction | null>(null)
+  const [transactionToView, setTransactionToView] = useState<Transaction | null>(null)
   const [isDeletingTransactions, setIsDeletingTransactions] = useState(false)
   const [goalModalState, setGoalModalState] = useState<{ mode: 'create' } | { mode: 'edit'; goal: FinanceSnapshot['goals'][number] } | null>(null)
   const [budgetModalState, setBudgetModalState] = useState<{ mode: 'create' } | { mode: 'edit'; budget: FinanceSnapshot['budgets'][number] } | null>(null)
@@ -127,7 +143,8 @@ export function Dashboard({
       const matchesKind =
         kindFilter === 'all'
         || transaction.kind === kindFilter
-        || (kindFilter === 'expenses' && transaction.kind !== 'income')
+        || (kindFilter === 'incomes' && isIncomeKind(transaction.kind))
+        || (kindFilter === 'expenses' && isExpenseKind(transaction.kind))
       const matchesCategory = categoryFilter === 'all' || transaction.categoryId === categoryFilter
       return matchesMonth && matchesKind && matchesCategory
     }),
@@ -165,13 +182,15 @@ export function Dashboard({
   const overallGoalProgress = totalGoalTarget > 0 ? Math.round((totalGoalProgress / totalGoalTarget) * 100) : 0
   const nextGoal = [...snapshot.goals].filter((goal) => getGoalProgress(goal) < 100).sort((a, b) => getGoalProgress(b) - getGoalProgress(a))[0] ?? snapshot.goals[0]
   const shouldShowSyncBanner = syncStatus.state !== 'idle' || pendingSync > 0 || failedItems.length > 0
-  const filteredExpenseCount = filteredTransactions.filter((transaction) => transaction.kind !== 'income').length
-  const filteredIncomeCount = filteredTransactions.filter((transaction) => transaction.kind === 'income').length
+  const filteredExpenseCount = filteredTransactions.filter((transaction) => isExpenseKind(transaction.kind)).length
+  const filteredIncomeCount = filteredTransactions.filter((transaction) => isIncomeKind(transaction.kind)).length
   const budgetActualByCategory = useMemo(() => getBudgetActualByCategory(snapshot.transactions, month), [month, snapshot.transactions])
   const transactionsPerPage = 10
   const transactionPageCount = Math.max(1, Math.ceil(filteredTransactions.length / transactionsPerPage))
   const currentTransactionPage = Math.min(transactionPage, transactionPageCount)
   const paginatedTransactions = filteredTransactions.slice((currentTransactionPage - 1) * transactionsPerPage, currentTransactionPage * transactionsPerPage)
+  const transactionRangeStart = filteredTransactions.length === 0 ? 0 : ((currentTransactionPage - 1) * transactionsPerPage) + 1
+  const transactionRangeEnd = Math.min(currentTransactionPage * transactionsPerPage, filteredTransactions.length)
   const selectedTransactionCount = selectedTransactionIds.length
   const pageTransactionIds = paginatedTransactions.map((transaction) => transaction.id)
   const isCurrentPageSelected = pageTransactionIds.length > 0 && pageTransactionIds.every((id) => selectedTransactionIds.includes(id))
@@ -199,10 +218,12 @@ export function Dashboard({
   }
 
   async function confirmTransactionDeletion() {
+    const idsToDelete = transactionToDelete ? [transactionToDelete.id] : selectedTransactionIds
     setIsDeletingTransactions(true)
     try {
-      await onDeleteTransactions(selectedTransactionIds)
-      setSelectedTransactionIds([])
+      await onDeleteTransactions(idsToDelete)
+      setSelectedTransactionIds((current) => current.filter((id) => !idsToDelete.includes(id)))
+      setTransactionToDelete(null)
       setIsConfirmDeleteOpen(false)
     } finally {
       setIsDeletingTransactions(false)
@@ -296,6 +317,10 @@ export function Dashboard({
                     <PlusCircle size={18} />
                     Nova transação
                   </button>
+                  <button className="secondary-action" type="button" onClick={() => setIsImportModalOpen(true)}>
+                    <FileSpreadsheet size={18} />
+                    Importar extrato
+                  </button>
                   <button className="secondary-action" type="button" onClick={() => setActiveTab('transactions')}>
                     <ReceiptText size={18} />
                     Ver transações
@@ -336,8 +361,8 @@ export function Dashboard({
                 <section className="panel span-2">
                   <div className="panel-heading">
                     <div>
-                      <p className="eyebrow">Transacoes Recentes</p>
-                      <h2>Movimentacao do periodo</h2>
+                      <p className="eyebrow">Transações recentes</p>
+                      <h2>Movimentação do período</h2>
                     </div>
                     <ReceiptText size={18} />
                   </div>
@@ -355,6 +380,7 @@ export function Dashboard({
               </div>
             </div>
           ) : null}
+
           {activeTab === 'transactions' ? (
             <div className="single-tab transactions-tab">
               <section className="transaction-page-heading">
@@ -368,9 +394,9 @@ export function Dashboard({
                     <PlusCircle size={18} />
                     Nova transação
                   </button>
-                  <button className="secondary-action" type="button">
+                  <button className="secondary-action" type="button" onClick={() => setIsImportModalOpen(true)}>
                     <FileSpreadsheet size={18} />
-                    Exportar
+                    Importar extrato
                   </button>
                 </div>
               </section>
@@ -403,26 +429,32 @@ export function Dashboard({
                 </article>
               </section>
 
-              {selectedTransactionCount > 0 ? (
-                <section className="transaction-selection-bar" aria-live="polite">
-                  <strong>{selectedTransactionCount} selecionada{selectedTransactionCount === 1 ? '' : 's'}</strong>
-                  <div>
-                    <button className="secondary-action" type="button" onClick={() => setSelectedTransactionIds([])}>Limpar seleção</button>
-                    <button className="danger-action" type="button" onClick={() => setIsConfirmDeleteOpen(true)}>
-                      <Trash2 size={17} />
-                      Excluir
-                    </button>
-                  </div>
-                </section>
-              ) : null}
-
               <section className="panel transaction-ledger-panel">
                 <div className="panel-heading">
                   <div>
                     <p className="eyebrow">Histórico</p>
-                    <h2>Transações filtradas</h2>
+                    <div className="transaction-ledger-title-row">
+                      <h2>Transações filtradas</h2>
+                      {selectedTransactionCount > 0 ? (
+                        <span className="transaction-selection-count" aria-live="polite">
+                          <span aria-hidden="true">|</span>
+                          <strong>{selectedTransactionCount} selecionada{selectedTransactionCount === 1 ? '' : 's'}</strong>
+                        </span>
+                      ) : null}
+                    </div>
                   </div>
-                  <span className="ledger-count">Página {currentTransactionPage} de {transactionPageCount} • {filteredTransactions.length} itens</span>
+                  <div className="transaction-ledger-toolbar">
+                    <span className="ledger-count">Página {currentTransactionPage} de {transactionPageCount} • {filteredTransactions.length} itens</span>
+                    {selectedTransactionCount > 0 ? (
+                      <div className="transaction-selection-bar inline">
+                        <button className="secondary-action" type="button" onClick={() => setSelectedTransactionIds([])}>Limpar seleção</button>
+                        <button className="danger-action" type="button" onClick={() => setIsConfirmDeleteOpen(true)}>
+                          <Trash2 size={17} />
+                          Excluir
+                        </button>
+                      </div>
+                    ) : null}
+                  </div>
                 </div>
                 <TransactionTable
                   categories={snapshot.categories}
@@ -431,12 +463,18 @@ export function Dashboard({
                   onToggleTransactionSelection={toggleTransactionSelection}
                   selectedTransactionIds={selectedTransactionIds}
                   transactions={paginatedTransactions}
+                  onDeleteTransaction={(transaction) => { setTransactionToDelete(transaction); setIsConfirmDeleteOpen(true) }}
+                  onEditTransaction={onUpdateTransaction ? setTransactionToEdit : undefined}
+                  onViewTransaction={setTransactionToView}
                   selectable
                 />
                 <PaginationControls
                   currentPage={currentTransactionPage}
                   onPageChange={setTransactionPage}
                   pageCount={transactionPageCount}
+                  rangeEnd={transactionRangeEnd}
+                  rangeStart={transactionRangeStart}
+                  totalItems={filteredTransactions.length}
                 />
               </section>
             </div>
@@ -497,6 +535,16 @@ export function Dashboard({
 
           {activeTab === 'settings' ? (
             <div className="tab-grid">
+              <section className="panel span-2">
+                <div className="panel-heading">
+                  <div>
+                    <p className="eyebrow">Ajustes</p>
+                    <h2>Categorias</h2>
+                  </div>
+                  <Settings size={18} />
+                </div>
+                {categoryTools}
+              </section>
               <section className="panel span-2">
                 <div className="panel-heading">
                   <div>
@@ -603,7 +651,7 @@ export function Dashboard({
       ) : null}
 
       {isConfirmDeleteOpen ? (
-        <div className="transaction-modal-overlay" role="presentation" onMouseDown={() => setIsConfirmDeleteOpen(false)}>
+        <div className="transaction-modal-overlay" role="presentation" onMouseDown={() => { setIsConfirmDeleteOpen(false); setTransactionToDelete(null) }}>
           <section
             aria-labelledby="confirm-delete-transactions-title"
             aria-modal="true"
@@ -613,17 +661,17 @@ export function Dashboard({
           >
             <header className="transaction-modal-header">
               <div>
-                <p className="eyebrow">Exclusão em lote</p>
-                <h2 id="confirm-delete-transactions-title">Excluir transações?</h2>
+                <p className="eyebrow">{transactionToDelete ? 'Histórico' : 'Exclusão em lote'}</p>
+                <h2 id="confirm-delete-transactions-title">{transactionToDelete ? 'Excluir transação?' : 'Excluir transações?'}</h2>
               </div>
-              <button className="icon-button" type="button" aria-label="Fechar modal" onClick={() => setIsConfirmDeleteOpen(false)}>
+              <button className="icon-button" type="button" aria-label="Fechar modal" onClick={() => { setIsConfirmDeleteOpen(false); setTransactionToDelete(null) }}>
                 <X size={18} />
               </button>
             </header>
             <div className="transaction-modal-body confirm-delete-body">
-              <p className="muted">Você está prestes a excluir {selectedTransactionCount} transação{selectedTransactionCount === 1 ? '' : 'ões'}. Essa ação será sincronizada com a API quando houver conexão.</p>
+              <p className="muted">Você está prestes a excluir {transactionToDelete ? `"${transactionToDelete.description}"` : `${selectedTransactionCount} transação${selectedTransactionCount === 1 ? '' : 'ões'}`}. Essa ação será sincronizada com a API quando houver conexão.</p>
               <div className="modal-footer-actions">
-                <button className="secondary-action" disabled={isDeletingTransactions} type="button" onClick={() => setIsConfirmDeleteOpen(false)}>Cancelar</button>
+                <button className="secondary-action" disabled={isDeletingTransactions} type="button" onClick={() => { setIsConfirmDeleteOpen(false); setTransactionToDelete(null) }}>Cancelar</button>
                 <button className="danger-action" disabled={isDeletingTransactions} type="button" onClick={confirmTransactionDeletion}>
                   <Trash2 size={17} />
                   {isDeletingTransactions ? 'Excluindo' : 'Confirmar exclusão'}
@@ -634,6 +682,84 @@ export function Dashboard({
         </div>
       ) : null}
 
+      {isImportModalOpen ? (
+        <div className="transaction-modal-overlay" role="presentation" onMouseDown={() => setIsImportModalOpen(false)}>
+          <section
+            aria-labelledby="statement-import-modal-title"
+            aria-modal="true"
+            className="transaction-modal-card import-modal-card"
+            role="dialog"
+            onMouseDown={(event) => event.stopPropagation()}
+          >
+            <header className="transaction-modal-header">
+              <div>
+                <p className="eyebrow">Importação</p>
+                <h2 id="statement-import-modal-title">Importar extrato</h2>
+              </div>
+              <button className="icon-button" type="button" aria-label="Fechar modal" onClick={() => setIsImportModalOpen(false)}>
+                <X size={18} />
+              </button>
+            </header>
+            <div className="transaction-modal-body import-modal-body">
+              {typeof importTools === 'function'
+                ? importTools({ closeImportModal: () => setIsImportModalOpen(false) })
+                : importTools}
+            </div>
+          </section>
+        </div>
+      ) : null}
+      {transactionToView ? (
+        <div className="transaction-modal-overlay" role="presentation" onMouseDown={() => setTransactionToView(null)}>
+          <section
+            aria-labelledby="view-transaction-modal-title"
+            aria-modal="true"
+            className="transaction-modal-card transaction-view-card"
+            role="dialog"
+            onMouseDown={(event) => event.stopPropagation()}
+          >
+            <header className="transaction-modal-header">
+              <div>
+                <p className="eyebrow">Histórico</p>
+                <h2 id="view-transaction-modal-title">Visualizar transação</h2>
+              </div>
+              <button className="icon-button" type="button" aria-label="Fechar modal" onClick={() => setTransactionToView(null)}>
+                <X size={18} />
+              </button>
+            </header>
+            <TransactionView transaction={transactionToView} categories={snapshot.categories} />
+          </section>
+        </div>
+      ) : null}
+      {transactionToEdit && onUpdateTransaction ? (
+        <div className="transaction-modal-overlay" role="presentation" onMouseDown={() => setTransactionToEdit(null)}>
+          <section
+            aria-labelledby="edit-transaction-modal-title"
+            aria-modal="true"
+            className="transaction-modal-card"
+            role="dialog"
+            onMouseDown={(event) => event.stopPropagation()}
+          >
+            <header className="transaction-modal-header">
+              <div>
+                <p className="eyebrow">Histórico</p>
+                <h2 id="edit-transaction-modal-title">Editar transação</h2>
+              </div>
+              <button className="icon-button" type="button" aria-label="Fechar modal" onClick={() => setTransactionToEdit(null)}>
+                <X size={18} />
+              </button>
+            </header>
+            <div className="transaction-modal-body">
+              <TransactionForm
+                categories={snapshot.categories}
+                initialTransaction={transactionToEdit}
+                onSaved={() => setTransactionToEdit(null)}
+                onSubmit={(input) => onUpdateTransaction(transactionToEdit.id, input)}
+                variant="modal"
+              />
+            </div>
+          </section>
+        </div>
+      ) : null}
       {isTransactionModalOpen ? (
         <div className="transaction-modal-overlay" role="presentation" onMouseDown={() => setIsTransactionModalOpen(false)}>
           <section
@@ -679,31 +805,35 @@ function FilterPanel({
   onKindFilterChange: (value: KindFilter) => void
   onMonthChange: (value: string) => void
 }) {
+  const kindOptions: SelectPickerOption<KindFilter>[] = [
+    { value: 'all', label: 'Tudo' },
+    { value: 'incomes', label: 'Todos os ganhos' },
+    { value: 'fixed_income', label: 'Ganhos fixos' },
+    { value: 'variable_income', label: 'Ganhos variáveis' },
+    { value: 'expenses', label: 'Todos os gastos' },
+    { value: 'fixed_expense', label: 'Contas fixas' },
+    { value: 'variable_expense', label: 'Gastos variáveis' },
+  ]
+  const categoryOptions: SelectPickerOption<string>[] = [
+    { value: 'all', label: 'Todas' },
+    ...categories.map((category) => ({ value: category.id, label: category.name })),
+  ]
+
   return (
     <section className="panel filter-panel" aria-label="Filtros gerais">
-      <label>
-        Mês
-        <input type="month" value={month} onChange={(event) => onMonthChange(event.target.value || currentMonth())} />
-      </label>
-      <label>
-        Tipo
-        <select value={kindFilter} onChange={(event) => onKindFilterChange(event.target.value as KindFilter)}>
-          <option value="all">Tudo</option>
-          <option value="income">Ganhos</option>
-          <option value="expenses">Todos os gastos</option>
-          <option value="fixed_expense">Contas fixas</option>
-          <option value="variable_expense">Gastos variáveis</option>
-        </select>
-      </label>
-      <label>
-        Categoria
-        <select value={categoryFilter} onChange={(event) => onCategoryFilterChange(event.target.value)}>
-          <option value="all">Todas</option>
-          {categories.map((category) => (
-            <option key={category.id} value={category.id}>{category.name}</option>
-          ))}
-        </select>
-      </label>
+      <CalendarMonthPicker label="Mês" value={month} onChange={(value) => onMonthChange(value || currentMonth())} />
+      <SelectPicker
+        label="Tipo"
+        value={kindFilter}
+        options={kindOptions}
+        onChange={onKindFilterChange}
+      />
+      <SelectPicker
+        label="Categoria"
+        value={categoryFilter}
+        options={categoryOptions}
+        onChange={onCategoryFilterChange}
+      />
     </section>
   )
 }
@@ -793,6 +923,9 @@ function TransactionTable({
   isCurrentPageSelected = false,
   onTogglePageSelection,
   onToggleTransactionSelection,
+  onDeleteTransaction,
+  onEditTransaction,
+  onViewTransaction,
   selectedTransactionIds = [],
   selectable = false,
   transactions,
@@ -801,6 +934,9 @@ function TransactionTable({
   isCurrentPageSelected?: boolean
   onTogglePageSelection?: () => void
   onToggleTransactionSelection?: (transactionId: string) => void
+  onDeleteTransaction?: (transaction: Transaction) => void
+  onEditTransaction?: (transaction: Transaction) => void
+  onViewTransaction?: (transaction: Transaction) => void
   selectedTransactionIds?: string[]
   selectable?: boolean
   transactions: FinanceSnapshot['transactions']
@@ -827,21 +963,19 @@ function TransactionTable({
               </th>
             ) : null}
             <th>Data</th>
-            <th>Descrição</th>
+            <th className="description-column">Descrição</th>
             <th>Categoria</th>
             <th>Status</th>
             <th>Valor</th>
+            {(onViewTransaction || onEditTransaction || onDeleteTransaction) ? <th className="actions-column">Ações</th> : null}
           </tr>
         </thead>
         <tbody>
           {transactions.map((transaction) => {
             const category = transaction.categoryId ? categoryById.get(transaction.categoryId) : null
-            const isIncome = transaction.kind === 'income'
-            const transactionKindLabel = {
-              income: 'Receita',
-              fixed_expense: 'Conta fixa',
-              variable_expense: 'Variável',
-            }[transaction.kind]
+            const isIncome = isIncomeKind(transaction.kind)
+            const transactionKindLabel = getTransactionKindLabel(transaction.kind)
+            const transactionDescription = truncateText(transaction.description, transactionDescriptionMaxLength)
             return (
               <tr key={transaction.id} data-selected={selectedTransactionIds.includes(transaction.id) || undefined}>
                 {selectable ? (
@@ -855,13 +989,13 @@ function TransactionTable({
                   </td>
                 ) : null}
                 <td>{new Intl.DateTimeFormat('pt-BR').format(new Date(`${transaction.occurredAt}T00:00:00`))}</td>
-                <td>
+                <td className="description-column">
                   <span className={`transaction-description-cell ${isIncome ? 'income' : 'expense'}`}>
                     <span className="transaction-row-icon" aria-hidden="true">
                       <ReceiptText size={17} />
                     </span>
                     <span>
-                      <strong className="transaction-description">{transaction.description}</strong>
+                      <strong className="transaction-description" title={transaction.description}>{transactionDescription}</strong>
                       <small className="transaction-kind-label">{transactionKindLabel}</small>
                     </span>
                   </span>
@@ -877,6 +1011,16 @@ function TransactionTable({
                 </td>
                 <td><span className="table-status">Confirmada</span></td>
                 <td className={isIncome ? 'amount-positive' : 'amount-negative'}>{isIncome ? '+' : '-'} {currency.format(transaction.amount)}</td>
+                {(onViewTransaction || onEditTransaction || onDeleteTransaction) ? (
+                  <td className="actions-column">
+                    <TransactionRowMenu
+                      transaction={transaction}
+                      onDeleteTransaction={onDeleteTransaction}
+                      onEditTransaction={onEditTransaction}
+                      onViewTransaction={onViewTransaction}
+                    />
+                  </td>
+                ) : null}
               </tr>
             )
           })}
@@ -886,23 +1030,98 @@ function TransactionTable({
   )
 }
 
+function useCloseOnOutsidePointer(isOpen: boolean, ref: React.RefObject<HTMLElement | null>, onClose: () => void) {
+  useEffect(() => {
+    if (!isOpen) return
+
+    function handlePointerDown(event: PointerEvent) {
+      if (!ref.current?.contains(event.target as Node)) {
+        onClose()
+      }
+    }
+
+    document.addEventListener('pointerdown', handlePointerDown)
+    return () => document.removeEventListener('pointerdown', handlePointerDown)
+  }, [isOpen, onClose, ref])
+}
+
+function TransactionRowMenu({
+  onDeleteTransaction,
+  onEditTransaction,
+  onViewTransaction,
+  transaction,
+}: {
+  onDeleteTransaction?: (transaction: Transaction) => void
+  onEditTransaction?: (transaction: Transaction) => void
+  onViewTransaction?: (transaction: Transaction) => void
+  transaction: Transaction
+}) {
+  const [isMenuOpen, setIsMenuOpen] = useState(false)
+  const menuRef = useRef<HTMLDivElement>(null)
+
+  useCloseOnOutsidePointer(isMenuOpen, menuRef, () => setIsMenuOpen(false))
+
+  return (
+    <div className="goal-menu-wrap transaction-row-menu-wrap" ref={menuRef}>
+      <button
+        aria-expanded={isMenuOpen}
+        aria-label={`Ações da transação ${transaction.description}`}
+        className="icon-button goal-menu-button"
+        type="button"
+        onClick={() => setIsMenuOpen((current) => !current)}
+      >
+        <MoreVertical size={18} />
+      </button>
+      {isMenuOpen ? (
+        <div className="goal-menu transaction-row-menu" role="menu">
+          {onViewTransaction ? (
+            <button type="button" role="menuitem" onClick={() => { setIsMenuOpen(false); onViewTransaction(transaction) }}>
+              <Eye size={15} />
+              Visualizar
+            </button>
+          ) : null}
+          {onEditTransaction ? (
+            <button type="button" role="menuitem" onClick={() => { setIsMenuOpen(false); onEditTransaction(transaction) }}>
+              <Pencil size={15} />
+              Editar
+            </button>
+          ) : null}
+          {onDeleteTransaction ? (
+            <button className="danger" type="button" role="menuitem" onClick={() => { setIsMenuOpen(false); onDeleteTransaction(transaction) }}>
+              <Trash2 size={15} />
+              Excluir
+            </button>
+          ) : null}
+        </div>
+      ) : null}
+    </div>
+  )
+}
+
 function PaginationControls({
   currentPage,
   onPageChange,
   pageCount,
+  rangeEnd,
+  rangeStart,
+  totalItems,
 }: {
   currentPage: number
   onPageChange: (page: number) => void
   pageCount: number
+  rangeEnd: number
+  rangeStart: number
+  totalItems: number
 }) {
-  if (pageCount <= 1) return null
+  if (totalItems === 0) return null
 
   return (
     <nav className="pagination-controls" aria-label="Paginação de transações">
       <button className="secondary-action" disabled={currentPage === 1} type="button" onClick={() => onPageChange(currentPage - 1)}>
         Anterior
       </button>
-      <span>Página {currentPage} de {pageCount}</span>
+      <span className="sr-only">Página {currentPage} de {pageCount}</span>
+      <span className="sr-only">Mostrando {rangeStart} de {rangeEnd} de {totalItems} registros totais</span>
       <button className="secondary-action" disabled={currentPage === pageCount} type="button" onClick={() => onPageChange(currentPage + 1)}>
         Próxima
       </button>
@@ -910,6 +1129,57 @@ function PaginationControls({
   )
 }
 
+function TransactionView({ categories, transaction }: { categories: FinanceSnapshot['categories']; transaction: Transaction }) {
+  const category = transaction.categoryId ? categories.find((item) => item.id === transaction.categoryId) : null
+  const isIncome = isIncomeKind(transaction.kind)
+
+  return (
+    <div className="transaction-modal-body transaction-view-body">
+      <div className={`transaction-view-amount ${isIncome ? 'income' : 'expense'}`}>
+        <span>{isIncome ? 'Entrada' : 'Saída'}</span>
+        <strong>{isIncome ? '+' : '-'} {currency.format(transaction.amount)}</strong>
+      </div>
+      <dl className="transaction-view-grid">
+        <div>
+          <dt>Descrição</dt>
+          <dd>{transaction.description}</dd>
+        </div>
+        <div>
+          <dt>Tipo</dt>
+          <dd>{getTransactionKindLabel(transaction.kind)}</dd>
+        </div>
+        <div>
+          <dt>Data</dt>
+          <dd>{new Intl.DateTimeFormat('pt-BR').format(new Date(`${transaction.occurredAt}T00:00:00`))}</dd>
+        </div>
+        <div>
+          <dt>Categoria</dt>
+          <dd>{category?.name ?? (isIncome ? 'Receita' : 'Sem categoria')}</dd>
+        </div>
+        <div className="transaction-view-details">
+          <dt>Detalhes</dt>
+          <dd>{transaction.details?.trim() ? transaction.details : 'Sem detalhes informados.'}</dd>
+        </div>
+      </dl>
+    </div>
+  )
+}
+
+function getTransactionKindLabel(kind: TransactionKind) {
+  return {
+    income: 'Receita antiga',
+    fixed_income: 'Ganho fixo',
+    variable_income: 'Ganho variável',
+    fixed_expense: 'Conta fixa',
+    variable_expense: 'Variável',
+  }[kind]
+}
+
+function truncateText(value: string, maxLength: number) {
+  const normalized = value.trim()
+  if (normalized.length <= maxLength) return normalized
+  return `${normalized.slice(0, maxLength - 3).trimEnd()}...`
+}
 const budgetPresets = [
   { id: 'essential', label: 'Essencial', percentage: 50, helper: 'Moradia, mercado e contas' },
   { id: 'lifestyle', label: 'Estilo de vida', percentage: 30, helper: 'Lazer, compras e rotina' },
@@ -936,7 +1206,7 @@ function getBudgetActualByCategory(transactions: FinanceSnapshot['transactions']
   return transactions
     .filter((transaction) => transaction.occurredAt.startsWith(month) && transaction.categoryId)
     .reduce((totals, transaction) => {
-      const kind = transaction.kind === 'income' ? 'income' : 'expense'
+      const kind = isIncomeKind(transaction.kind) ? 'income' : 'expense'
       const categoryId = transaction.categoryId as string
       const key = getBudgetActualKey(kind, categoryId)
       totals.set(key, (totals.get(key) ?? 0) + transaction.amount)
@@ -1061,6 +1331,7 @@ function BudgetCard({
 }) {
   const [isMenuOpen, setIsMenuOpen] = useState(false)
   const [isDeleting, setIsDeleting] = useState(false)
+  const menuRef = useRef<HTMLDivElement>(null)
   const rawProgress = budget.limitAmount > 0 ? Math.round((actual / budget.limitAmount) * 100) : 0
   const progress = Math.min(100, rawProgress)
   const overLimit = actual > budget.limitAmount
@@ -1072,6 +1343,8 @@ function BudgetCard({
     : budget.allocationMode === 'fixed'
       ? `${currency.format(budget.allocationValue)} fixo`
       : budgetPresets.find((preset) => preset.id === budget.preset)?.label ?? 'Predefinido'
+
+  useCloseOnOutsidePointer(isMenuOpen, menuRef, () => setIsMenuOpen(false))
 
   async function handleDelete() {
     setIsDeleting(true)
@@ -1096,7 +1369,7 @@ function BudgetCard({
             <p>{kind === 'income' ? 'Ganhos' : 'Despesas'} · {modeLabel}</p>
           </div>
         </div>
-        <div className="goal-menu-wrap">
+        <div className="goal-menu-wrap" ref={menuRef}>
           <button
             aria-expanded={isMenuOpen}
             aria-label={`Ações do orçamento ${budget.name}`}
@@ -1385,10 +1658,13 @@ function GoalCard({
 }) {
   const [isMenuOpen, setIsMenuOpen] = useState(false)
   const [isDeleting, setIsDeleting] = useState(false)
+  const menuRef = useRef<HTMLDivElement>(null)
   const progress = getGoalProgress(goal)
   const remaining = Math.max(0, goal.targetAmount - goal.currentAmount)
   const isDebt = goal.kind === 'debt'
   const stroke = `${Math.min(100, progress)}%`
+
+  useCloseOnOutsidePointer(isMenuOpen, menuRef, () => setIsMenuOpen(false))
 
   async function handleDelete() {
     setIsDeleting(true)
@@ -1412,7 +1688,7 @@ function GoalCard({
             <p>{isDebt ? 'Pagamento de divida' : 'Reserva e objetivo'}</p>
           </div>
         </div>
-        <div className="goal-menu-wrap">
+        <div className="goal-menu-wrap" ref={menuRef}>
           <button
             aria-expanded={isMenuOpen}
             aria-label={`Acoes da meta ${goal.name}`}
@@ -1664,18 +1940,3 @@ function formatSyncItem(item: SyncQueueItem) {
   }[item.entity]
   return `${entity} - ${item.operation}`
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-

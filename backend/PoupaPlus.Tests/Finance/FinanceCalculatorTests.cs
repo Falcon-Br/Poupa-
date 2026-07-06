@@ -16,11 +16,11 @@ public sealed class FinanceCalculatorTests
 
     private static readonly TransactionRecord[] Transactions =
     [
-        NewTransaction(TransactionKind.Income, "Salario", 5000m, null, new DateOnly(2026, 6, 3)),
+        NewTransaction(TransactionKind.FixedIncome, "Salario", 5000m, null, new DateOnly(2026, 6, 3)),
         NewTransaction(TransactionKind.FixedExpense, "Aluguel", 1400m, HomeId, new DateOnly(2026, 6, 5)),
         NewTransaction(TransactionKind.VariableExpense, "Mercado", 420m, FoodId, new DateOnly(2026, 6, 8)),
         NewTransaction(TransactionKind.VariableExpense, "Lanche", 80m, FoodId, new DateOnly(2026, 6, 10)),
-        NewTransaction(TransactionKind.Income, "Freela antigo", 700m, null, new DateOnly(2026, 5, 29))
+        NewTransaction(TransactionKind.VariableIncome, "Freela antigo", 700m, null, new DateOnly(2026, 5, 29))
     ];
 
     [Fact]
@@ -31,6 +31,20 @@ public sealed class FinanceCalculatorTests
         Assert.Equal(new MonthlySummary(5000m, 1900m, 3100m), result);
     }
 
+    [Fact]
+    public void SummarizeMonth_KeepsLegacyIncomeRecordsInIncomeTotals()
+    {
+        var legacyIncome = NewTransaction(
+            TransactionKind.Income,
+            "Receita antiga",
+            300m,
+            null,
+            new DateOnly(2026, 6, 12));
+
+        var result = FinanceCalculator.SummarizeMonth([.. Transactions, legacyIncome], 2026, 6);
+
+        Assert.Equal(new MonthlySummary(5300m, 1900m, 3400m), result);
+    }
     [Fact]
     public void SummarizeExpensesByCategory_GroupsMonthlyExpensesAndExcludesIncome()
     {

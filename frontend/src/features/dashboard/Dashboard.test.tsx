@@ -39,6 +39,7 @@ describe('Dashboard', () => {
         onLogout={vi.fn()}
         onUpdateBudget={vi.fn().mockResolvedValue(undefined)}
         onUpdateGoal={vi.fn().mockResolvedValue(undefined)}
+        categoryTools={<section>Categorias</section>}
         planningTools={<div>Planejamento rapido</div>}
         importTools={<section>Importacao</section>}
         sharingTools={<section>Compartilhamento</section>}
@@ -69,6 +70,7 @@ describe('Dashboard', () => {
         onLogout={vi.fn()}
         onUpdateBudget={vi.fn().mockResolvedValue(undefined)}
         onUpdateGoal={vi.fn().mockResolvedValue(undefined)}
+        categoryTools={<section>Categorias</section>}
         planningTools={<div>Planejamento rapido</div>}
         importTools={<section>Importacao</section>}
         sharingTools={<section>Compartilhamento</section>}
@@ -106,6 +108,7 @@ describe('Dashboard', () => {
         onLogout={vi.fn()}
         onUpdateBudget={vi.fn().mockResolvedValue(undefined)}
         onUpdateGoal={vi.fn().mockResolvedValue(undefined)}
+        categoryTools={<section>Categorias</section>}
         planningTools={<div>Planejamento rapido</div>}
         importTools={<section>Importacao</section>}
         sharingTools={<section>Compartilhamento</section>}
@@ -141,6 +144,7 @@ describe('Dashboard', () => {
         onLogout={vi.fn()}
         onUpdateBudget={vi.fn().mockResolvedValue(undefined)}
         onUpdateGoal={vi.fn().mockResolvedValue(undefined)}
+        categoryTools={<section>Categorias</section>}
         planningTools={<div>Planejamento rapido</div>}
         importTools={<section>Importacao</section>}
         sharingTools={<section>Compartilhamento</section>}
@@ -206,6 +210,7 @@ describe('Dashboard', () => {
         onLogout={vi.fn()}
         onUpdateBudget={vi.fn().mockResolvedValue(undefined)}
         onUpdateGoal={vi.fn().mockResolvedValue(undefined)}
+        categoryTools={<section>Categorias</section>}
         planningTools={<div>Planejamento rapido</div>}
         importTools={<section>Importacao</section>}
         sharingTools={<section>Compartilhamento</section>}
@@ -246,7 +251,7 @@ describe('Dashboard', () => {
     const currentMonth = new Date().toISOString().slice(0, 7)
     const snapshot: FinanceSnapshot = {
       ...emptySnapshot,
-      transactions: Array.from({ length: 11 }, (_, index) => ({
+      transactions: Array.from({ length: 25 }, (_, index) => ({
         id: `tx-${index + 1}`,
         userId: 'user-1',
         kind: 'variable_expense',
@@ -270,6 +275,7 @@ describe('Dashboard', () => {
         onLogout={vi.fn()}
         onUpdateBudget={vi.fn().mockResolvedValue(undefined)}
         onUpdateGoal={vi.fn().mockResolvedValue(undefined)}
+        categoryTools={<section>Categorias</section>}
         planningTools={<div>Planejamento rapido</div>}
         importTools={<section>Importacao</section>}
         sharingTools={<section>Compartilhamento</section>}
@@ -280,34 +286,136 @@ describe('Dashboard', () => {
 
     fireEvent.click(screen.getByRole('tab', { name: /transa/i }))
 
-    expect(screen.getAllByText(/gina 1 de 2/i).length).toBeGreaterThan(0)
+    expect(screen.getAllByText(/p.gina 1 de 3/i).length).toBeGreaterThan(0)
     expect(screen.getByText('Compra 1')).toBeInTheDocument()
-    expect(screen.queryByText('Compra 11')).not.toBeInTheDocument()
+    expect(screen.getByText('Mostrando 1 de 10 de 25 registros totais')).toBeInTheDocument()
+    expect(screen.queryByText('Compra 25')).not.toBeInTheDocument()
 
-    fireEvent.click(screen.getByRole('button', { name: /xima/i }))
+    fireEvent.click(screen.getByRole('button', { name: /pr.xima/i }))
 
-    expect(screen.getAllByText(/gina 2 de 2/i).length).toBeGreaterThan(0)
+    expect(screen.getAllByText(/p.gina 2 de 3/i).length).toBeGreaterThan(0)
     expect(screen.getByText('Compra 11')).toBeInTheDocument()
+    expect(screen.getByText('Mostrando 11 de 20 de 25 registros totais')).toBeInTheDocument()
 
-    fireEvent.click(screen.getByRole('checkbox', { name: /selecionar compra 11/i }))
+    fireEvent.click(screen.getByRole('button', { name: /pr.xima/i }))
+
+    expect(screen.getAllByText(/p.gina 3 de 3/i).length).toBeGreaterThan(0)
+    expect(screen.getByText('Compra 25')).toBeInTheDocument()
+    expect(screen.getByText('Mostrando 21 de 25 de 25 registros totais')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('checkbox', { name: /selecionar compra 25/i }))
     fireEvent.click(screen.getByRole('button', { name: /^excluir$/i }))
 
     expect(screen.getByRole('dialog', { name: /excluir transa/i })).toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('button', { name: /confirmar/i }))
 
-    expect(onDeleteTransactions).toHaveBeenCalledWith(['tx-11'])
+    expect(onDeleteTransactions).toHaveBeenCalledWith(['tx-25'])
+  })
+
+
+  it('closes transaction row actions when clicking outside the menu', async () => {
+    const currentMonth = new Date().toISOString().slice(0, 7)
+    const snapshot: FinanceSnapshot = {
+      ...emptySnapshot,
+      transactions: [{
+        id: 'tx-menu',
+        userId: 'user-1',
+        kind: 'variable_expense',
+        description: 'Compra menu',
+        amount: 30,
+        categoryId: 'food',
+        occurredAt: currentMonth + '-10',
+        createdAt: currentMonth + '-10T00:00:00.000Z',
+      }],
+    }
+
+    render(
+      <Dashboard
+        snapshot={snapshot}
+        isOnline
+        onAddBudget={vi.fn().mockResolvedValue(undefined)}
+        onAddGoal={vi.fn().mockResolvedValue(undefined)}
+        onDeleteBudget={vi.fn().mockResolvedValue(undefined)}
+        onDeleteGoal={vi.fn().mockResolvedValue(undefined)}
+        onDeleteTransactions={vi.fn().mockResolvedValue(undefined)}
+        onLogout={vi.fn()}
+        onUpdateBudget={vi.fn().mockResolvedValue(undefined)}
+        onUpdateGoal={vi.fn().mockResolvedValue(undefined)}
+        onUpdateTransaction={vi.fn().mockResolvedValue(undefined)}
+        categoryTools={<section>Categorias</section>}
+        planningTools={<div>Planejamento rapido</div>}
+        importTools={<section>Importacao</section>}
+        sharingTools={<section>Compartilhamento</section>}
+      >
+        <button type="button">Novo lancamento</button>
+      </Dashboard>,
+    )
+
+    fireEvent.click(screen.getByRole('tab', { name: /transa/i }))
+    fireEvent.click(screen.getByRole('button', { name: /compra menu/i }))
+
+    expect(screen.getByRole('menuitem', { name: /visualizar/i })).toBeInTheDocument()
+    expect(screen.getByRole('menuitem', { name: /editar/i })).toBeInTheDocument()
+    expect(screen.getByRole('menuitem', { name: /excluir/i })).toBeInTheDocument()
+
+    fireEvent.pointerDown(document.body)
+
+    expect(screen.queryByRole('menuitem', { name: /editar/i })).not.toBeInTheDocument()
+  })
+
+
+  it('opens a read-only transaction view with details and keeps long descriptions compact in the table', async () => {
+    const currentMonth = new Date().toISOString().slice(0, 7)
+    const longDescription = 'Compra muito longa feita no supermercado com diversos itens para testar limite visual da tabela'
+    const snapshot: FinanceSnapshot = {
+      ...emptySnapshot,
+      transactions: [{
+        id: 'tx-view',
+        userId: 'user-1',
+        kind: 'variable_expense',
+        description: longDescription,
+        details: 'Observação interna do registro',
+        amount: 98.7,
+        categoryId: 'food',
+        occurredAt: currentMonth + '-12',
+        createdAt: currentMonth + '-12T00:00:00.000Z',
+      }],
+    }
+
+    render(
+      <Dashboard
+        snapshot={snapshot}
+        isOnline
+        onAddBudget={vi.fn().mockResolvedValue(undefined)}
+        onAddGoal={vi.fn().mockResolvedValue(undefined)}
+        onDeleteBudget={vi.fn().mockResolvedValue(undefined)}
+        onDeleteGoal={vi.fn().mockResolvedValue(undefined)}
+        onDeleteTransactions={vi.fn().mockResolvedValue(undefined)}
+        onLogout={vi.fn()}
+        onUpdateBudget={vi.fn().mockResolvedValue(undefined)}
+        onUpdateGoal={vi.fn().mockResolvedValue(undefined)}
+        onUpdateTransaction={vi.fn().mockResolvedValue(undefined)}
+        categoryTools={<section>Categorias</section>}
+        planningTools={<div>Planejamento rapido</div>}
+        importTools={<section>Importacao</section>}
+        sharingTools={<section>Compartilhamento</section>}
+      >
+        <button type="button">Novo lancamento</button>
+      </Dashboard>,
+    )
+
+    fireEvent.click(screen.getByRole('tab', { name: /transa/i }))
+
+    expect(screen.getByText(/Compra muito longa feita no supermercado/).textContent).toMatch(/...$/)
+    expect(screen.queryByText(longDescription)).not.toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: /compra muito longa/i }))
+    fireEvent.click(screen.getByRole('menuitem', { name: /visualizar/i }))
+
+    expect(screen.getByRole('dialog', { name: /visualizar transação/i })).toBeInTheDocument()
+    expect(screen.getByText(longDescription)).toBeInTheDocument()
+    expect(screen.getByText('Observação interna do registro')).toBeInTheDocument()
   })
 
 })
-
-
-
-
-
-
-
-
-
-
-

@@ -1,12 +1,15 @@
-﻿import { ArrowDownCircle, ArrowUpCircle, CalendarDays, PlusCircle, Tag } from 'lucide-react'
+﻿import { ArrowDownCircle, ArrowUpCircle, PlusCircle } from 'lucide-react'
 import { useMemo, useState } from 'react'
+import { CalendarDatePicker } from '../../components/CalendarPicker'
+import { SelectPicker, type SelectPickerOption } from '../../components/SelectPicker'
 import type { TransactionInput } from '../../data/db'
-import { maskCurrencyInput, parseCurrencyInput, validateTransactionInput } from '../../data/db'
-import type { Category, TransactionKind } from '../../domain/types'
+import { formatCurrencyInput, maskCurrencyInput, parseCurrencyInput, validateTransactionInput } from '../../data/db'
+import type { Category, Transaction, TransactionKind } from '../../domain/types'
 
 interface TransactionFormProps {
   categories: Category[]
   onSubmit: (input: TransactionInput) => Promise<void>
+  initialTransaction?: Transaction
   onSaved?: () => void
   variant?: 'split' | 'modal'
 }
@@ -20,35 +23,36 @@ interface TransactionCardProps {
 
 const today = new Date().toISOString().slice(0, 10)
 
-export function TransactionForm({ categories, onSaved, onSubmit, variant = 'split' }: TransactionFormProps) {
+export function TransactionForm({ categories, initialTransaction, onSaved, onSubmit, variant = 'split' }: TransactionFormProps) {
   if (variant === 'modal') {
-    return <UnifiedTransactionForm categories={categories} onSaved={onSaved} onSubmit={onSubmit} />
+    return <UnifiedTransactionForm categories={categories} initialTransaction={initialTransaction} onSaved={onSaved} onSubmit={onSubmit} />
   }
 
   return (
-    <div className="transaction-split" aria-label="Novos lan?amentos">
+    <div className="transaction-split" aria-label="Novos lançamentos">
       <TransactionCard categories={categories} mode="expense" onSaved={onSaved} onSubmit={onSubmit} />
       <TransactionCard categories={categories} mode="income" onSaved={onSaved} onSubmit={onSubmit} />
     </div>
   )
 }
 
-
 function TransactionCard({ categories, mode, onSaved, onSubmit }: TransactionCardProps) {
-  const [kind, setKind] = useState<TransactionKind>(mode === 'income' ? 'income' : 'variable_expense')
+  const [kind, setKind] = useState<TransactionKind>(mode === 'income' ? 'fixed_income' : 'variable_expense')
   const [description, setDescription] = useState('')
+  const [details, setDetails] = useState('')
   const [amount, setAmount] = useState('')
   const [categoryId, setCategoryId] = useState('')
   const [occurredAt, setOccurredAt] = useState(today)
   const [error, setError] = useState<string | null>(null)
   const [isSaving, setIsSaving] = useState(false)
   const isIncome = mode === 'income'
-  const effectiveKind = useMemo<TransactionKind>(() => (isIncome ? 'income' : kind), [isIncome, kind])
+  const effectiveKind = useMemo<TransactionKind>(() => kind, [kind])
   const title = isIncome ? 'Ganhos' : 'Gastos'
-  const cardHint = isIncome ? 'Registre entradas confirmadas do periodo.' : 'Classifique saidas fixas e variaveis.'
+  const cardHint = isIncome ? 'Registre entradas confirmadas do período.' : 'Classifique saídas fixas e variáveis.'
   const amountPreview = parseCurrencyInput(amount)
   const descriptionLabel = isIncome ? 'Descrição do ganho' : 'Descrição do gasto'
   const descriptionPlaceholder = isIncome ? 'Ex.: salário, freela' : 'Ex.: mercado, aluguel'
+  const categoryOptions = getCategoryOptions(categories)
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -56,6 +60,7 @@ function TransactionCard({ categories, mode, onSaved, onSubmit }: TransactionCar
     const input: TransactionInput = {
       kind: effectiveKind,
       description,
+      details,
       amount: parseCurrencyInput(amount),
       categoryId: isIncome ? undefined : categoryId,
       occurredAt,
@@ -73,9 +78,10 @@ function TransactionCard({ categories, mode, onSaved, onSubmit }: TransactionCar
     try {
       await onSubmit(input)
       setDescription('')
+      setDetails('')
       setAmount('')
       setCategoryId('')
-      setKind(mode === 'income' ? 'income' : 'variable_expense')
+      setKind(mode === 'income' ? 'fixed_income' : 'variable_expense')
       setOccurredAt(today)
       onSaved?.()
     } catch {
@@ -95,68 +101,43 @@ function TransactionCard({ categories, mode, onSaved, onSubmit }: TransactionCar
             <p>{cardHint}</p>
           </div>
         </div>
-        <output className="amount-preview" aria-label={`Previa de ${isIncome ? 'ganho' : 'gasto'}`}>
+        <output className="amount-preview" aria-label={`Prévia de ${isIncome ? 'ganho' : 'gasto'}`}>
           {amountPreview > 0 ? `${isIncome ? '+' : '-'} ${amount}` : 'R$ 0,00'}
         </output>
       </div>
 
-      {!isIncome ? (
-        <div className="expense-kind-toggle" role="group" aria-label="Tipo de gasto">
-          <button
-            className={kind === 'variable_expense' ? 'active' : ''}
-            type="button"
-            onClick={() => setKind('variable_expense')}
-          >
-            Variavel
-          </button>
-          <button
-            className={kind === 'fixed_expense' ? 'active' : ''}
-            type="button"
-            onClick={() => setKind('fixed_expense')}
-          >
-            Conta fixa
-          </button>
-        </div>
-      ) : null}
+      <div className="expense-kind-toggle" role="group" aria-label={isIncome ? 'Tipo de ganho' : 'Tipo de gasto'}>
+        {isIncome ? (
+          <>
+            <button className={kind === 'fixed_income' ? 'active' : ''} type="button" onClick={() => setKind('fixed_income')}>Fixo</button>
+            <button className={kind === 'variable_income' ? 'active' : ''} type="button" onClick={() => setKind('variable_income')}>Variável</button>
+          </>
+        ) : (
+          <>
+            <button className={kind === 'variable_expense' ? 'active' : ''} type="button" onClick={() => setKind('variable_expense')}>Variável</button>
+            <button className={kind === 'fixed_expense' ? 'active' : ''} type="button" onClick={() => setKind('fixed_expense')}>Conta fixa</button>
+          </>
+        )}
+      </div>
 
       <label>
         Valor
-        <input
-          inputMode="decimal"
-          placeholder="0,00"
-          value={amount}
-          onChange={(event) => setAmount(maskCurrencyInput(event.target.value))}
-        />
+        <input inputMode="decimal" placeholder="0,00" value={amount} onChange={(event) => setAmount(maskCurrencyInput(event.target.value))} />
       </label>
 
       <label>
         {descriptionLabel}
-        <input
-          placeholder={descriptionPlaceholder}
-          value={description}
-          onChange={(event) => setDescription(event.target.value)}
-        />
+        <input placeholder={descriptionPlaceholder} value={description} onChange={(event) => setDescription(event.target.value)} />
+      </label>
+
+      <label>
+        Detalhes
+        <textarea rows={3} placeholder="Observações opcionais" value={details} onChange={(event) => setDetails(event.target.value)} />
       </label>
 
       <div className="form-row transaction-detail-row">
-        {!isIncome ? (
-          <label>
-            <span className="field-label-icon"><Tag size={14} /> Categoria</span>
-            <select value={categoryId} onChange={(event) => setCategoryId(event.target.value)}>
-              <option value="">Sem categoria</option>
-              {categories.map((category) => (
-                <option key={category.id} value={category.id}>
-                  {category.name}
-                </option>
-              ))}
-            </select>
-          </label>
-        ) : null}
-
-        <label>
-          <span className="field-label-icon"><CalendarDays size={14} /> Data</span>
-          <input type="date" value={occurredAt} onChange={(event) => setOccurredAt(event.target.value)} />
-        </label>
+        {!isIncome ? <SelectPicker label="Categoria" value={categoryId} options={categoryOptions} onChange={setCategoryId} /> : null}
+        <CalendarDatePicker label="Data" value={occurredAt} onChange={setOccurredAt} />
       </div>
 
       {error ? <p className="form-error">{error}</p> : null}
@@ -169,16 +150,23 @@ function TransactionCard({ categories, mode, onSaved, onSubmit }: TransactionCar
   )
 }
 
-function UnifiedTransactionForm({ categories, onSaved, onSubmit }: Omit<TransactionCardProps, 'mode'>) {
-  const [kind, setKind] = useState<TransactionKind>('variable_expense')
-  const [description, setDescription] = useState('')
-  const [amount, setAmount] = useState('')
-  const [categoryId, setCategoryId] = useState('')
-  const [occurredAt, setOccurredAt] = useState(today)
+function UnifiedTransactionForm({
+  categories,
+  initialTransaction,
+  onSaved,
+  onSubmit,
+}: Omit<TransactionCardProps, 'mode'> & { initialTransaction?: Transaction }) {
+  const [kind, setKind] = useState<TransactionKind>(initialTransaction?.kind ?? 'variable_expense')
+  const [description, setDescription] = useState(initialTransaction?.description ?? '')
+  const [details, setDetails] = useState(initialTransaction?.details ?? '')
+  const [amount, setAmount] = useState(initialTransaction ? formatCurrencyInput(initialTransaction.amount) : '')
+  const [categoryId, setCategoryId] = useState(initialTransaction?.categoryId ?? '')
+  const [occurredAt, setOccurredAt] = useState(initialTransaction?.occurredAt ?? today)
   const [error, setError] = useState<string | null>(null)
   const [isSaving, setIsSaving] = useState(false)
-  const isIncome = kind === 'income'
+  const isIncome = kind === 'income' || kind === 'fixed_income' || kind === 'variable_income'
   const amountPreview = parseCurrencyInput(amount)
+  const categoryOptions = getCategoryOptions(categories)
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -186,6 +174,7 @@ function UnifiedTransactionForm({ categories, onSaved, onSubmit }: Omit<Transact
     const input: TransactionInput = {
       kind,
       description,
+      details,
       amount: parseCurrencyInput(amount),
       categoryId: isIncome ? undefined : categoryId,
       occurredAt,
@@ -202,14 +191,17 @@ function UnifiedTransactionForm({ categories, onSaved, onSubmit }: Omit<Transact
 
     try {
       await onSubmit(input)
-      setKind('variable_expense')
-      setDescription('')
-      setAmount('')
-      setCategoryId('')
-      setOccurredAt(today)
+      if (!initialTransaction) {
+        setKind('variable_expense')
+        setDescription('')
+        setDetails('')
+        setAmount('')
+        setCategoryId('')
+        setOccurredAt(today)
+      }
       onSaved?.()
     } catch {
-      setError('Nao foi possivel salvar agora. Tente novamente.')
+      setError('Não foi possível salvar agora. Tente novamente.')
     } finally {
       setIsSaving(false)
     }
@@ -217,70 +209,63 @@ function UnifiedTransactionForm({ categories, onSaved, onSubmit }: Omit<Transact
 
   return (
     <form className="transaction-form transaction-modal-form" onSubmit={handleSubmit}>
-      <div className="modal-kind-grid" role="group" aria-label="Tipo de lancamento">
+      <div className="modal-kind-grid" role="group" aria-label="Tipo de lançamento">
         <button className={kind === 'variable_expense' ? 'active' : ''} type="button" onClick={() => setKind('variable_expense')}>
           <ArrowDownCircle size={17} />
-          Gasto variavel
+          Gasto variável
         </button>
         <button className={kind === 'fixed_expense' ? 'active' : ''} type="button" onClick={() => setKind('fixed_expense')}>
           <ArrowDownCircle size={17} />
           Conta fixa
         </button>
-        <button className={kind === 'income' ? 'active' : ''} type="button" onClick={() => setKind('income')}>
+        <button className={kind === 'fixed_income' ? 'active' : ''} type="button" onClick={() => setKind('fixed_income')}>
           <ArrowUpCircle size={17} />
-          Ganho
+          Ganho fixo
+        </button>
+        <button className={kind === 'variable_income' ? 'active' : ''} type="button" onClick={() => setKind('variable_income')}>
+          <ArrowUpCircle size={17} />
+          Ganho variável
         </button>
       </div>
 
       <div className={`modal-amount-panel ${isIncome ? 'income' : 'expense'}`}>
-        <span>{isIncome ? 'Entrada prevista' : 'Saida registrada'}</span>
-        <output aria-label="Previa do valor">{amountPreview > 0 ? `${isIncome ? '+' : '-'} ${amount}` : 'R$ 0,00'}</output>
+        <span>{isIncome ? 'Entrada prevista' : 'Saída registrada'}</span>
+        <output aria-label="Prévia do valor">{amountPreview > 0 ? `${isIncome ? '+' : '-'} ${amount}` : 'R$ 0,00'}</output>
       </div>
 
       <label>
         Valor
-        <input
-          inputMode="decimal"
-          placeholder="0,00"
-          value={amount}
-          onChange={(event) => setAmount(maskCurrencyInput(event.target.value))}
-        />
+        <input inputMode="decimal" placeholder="0,00" value={amount} onChange={(event) => setAmount(maskCurrencyInput(event.target.value))} />
       </label>
 
       <label>
-        Descricao
-        <input
-          placeholder={isIncome ? 'Ex.: salario, freela' : 'Ex.: compra no mercado'}
-          value={description}
-          onChange={(event) => setDescription(event.target.value)}
-        />
+        Descrição
+        <input placeholder={isIncome ? 'Ex.: salário, freela' : 'Ex.: compra no mercado'} value={description} onChange={(event) => setDescription(event.target.value)} />
+      </label>
+
+      <label>
+        Detalhes
+        <textarea rows={3} placeholder="Observações opcionais" value={details} onChange={(event) => setDetails(event.target.value)} />
       </label>
 
       <div className="form-row transaction-detail-row">
-        {!isIncome ? (
-          <label>
-            <span className="field-label-icon"><Tag size={14} /> Categoria</span>
-            <select value={categoryId} onChange={(event) => setCategoryId(event.target.value)}>
-              <option value="">Sem categoria</option>
-              {categories.map((category) => (
-                <option key={category.id} value={category.id}>{category.name}</option>
-              ))}
-            </select>
-          </label>
-        ) : null}
-
-        <label>
-          <span className="field-label-icon"><CalendarDays size={14} /> Data</span>
-          <input type="date" value={occurredAt} onChange={(event) => setOccurredAt(event.target.value)} />
-        </label>
+        {!isIncome ? <SelectPicker label="Categoria" value={categoryId} options={categoryOptions} onChange={setCategoryId} /> : null}
+        <CalendarDatePicker label="Data" value={occurredAt} onChange={setOccurredAt} placement="top" />
       </div>
 
       {error ? <p className="form-error">{error}</p> : null}
 
       <button className="primary-action modal-save-action" disabled={isSaving} type="submit">
         <PlusCircle size={18} aria-hidden="true" />
-        {isSaving ? 'Salvando' : 'Salvar transação'}
+        {isSaving ? 'Salvando' : initialTransaction ? 'Salvar alterações' : 'Salvar transação'}
       </button>
     </form>
   )
+}
+
+function getCategoryOptions(categories: Category[]): SelectPickerOption<string>[] {
+  return [
+    { value: '', label: 'Sem categoria' },
+    ...categories.map((category) => ({ value: category.id, label: category.name })),
+  ]
 }

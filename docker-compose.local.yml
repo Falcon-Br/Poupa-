@@ -1,0 +1,12 @@
+﻿services:
+  db:
+    ports:
+      - "5432:5432"
+
+  api:
+    ports:
+      - "5254:8080"
+
+  frontend:
+    ports:
+      - "8080:80"

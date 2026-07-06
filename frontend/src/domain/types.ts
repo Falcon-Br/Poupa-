@@ -1,4 +1,4 @@
-﻿export type TransactionKind = 'income' | 'fixed_expense' | 'variable_expense'
+export type TransactionKind = 'income' | 'fixed_income' | 'variable_income' | 'fixed_expense' | 'variable_expense'
 
 export interface UserProfile {
   id: string
@@ -38,6 +38,7 @@ export interface Transaction {
   userId: string
   kind: TransactionKind
   description: string
+  details?: string
   amount: number
   categoryId?: string
   occurredAt: string
@@ -101,8 +102,3 @@ export interface FinanceSnapshot {
   syncQueue: SyncQueueItem[]
   registeredUsers?: UserProfile[]
 }
-
-
-
-
-

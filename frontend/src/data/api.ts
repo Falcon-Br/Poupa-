@@ -266,11 +266,8 @@ function toApiSyncPayload(entityType: SyncQueueItem['entity'], entity: SyncableE
 
 function toApiTransactionKind(kind: TransactionKind) {
   if (kind === 'income') return 'Income'
+  if (kind === 'fixed_income') return 'FixedIncome'
+  if (kind === 'variable_income') return 'VariableIncome'
   if (kind === 'fixed_expense') return 'FixedExpense'
   return 'VariableExpense'
 }
-
-
-
-
-

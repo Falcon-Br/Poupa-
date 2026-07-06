@@ -1,4 +1,4 @@
-﻿import Dexie, { type Table } from 'dexie'
+import Dexie, { type Table } from 'dexie'
 import { createId, createSyncItem } from './sync'
 import type {
   Budget,
@@ -17,13 +17,27 @@ import type { StatementImportCandidate } from '../features/imports/statementImpo
 
 const sessionKey = 'poupa-plus.activeUserId'
 export const defaultCategoryTemplates = [
-  { name: 'Casa', color: '#176b5b' },
+  { name: 'Moradia', color: '#176b5b' },
   { name: 'Alimentação', color: '#f97316' },
   { name: 'Transporte', color: '#2563eb' },
   { name: 'Saúde', color: '#dc2626' },
   { name: 'Lazer', color: '#7c3aed' },
+  { name: 'Educação', color: '#0891b2' },
+  { name: 'Assinaturas', color: '#9333ea' },
+  { name: 'Contas da casa', color: '#0f766e' },
+  { name: 'Compras', color: '#be123c' },
+  { name: 'Trabalho', color: '#475569' },
+  { name: 'Família', color: '#db2777' },
+  { name: 'Viagem', color: '#0284c7' },
+  { name: 'Impostos', color: '#ca8a04' },
+  { name: 'Investimentos', color: '#16a34a' },
+  { name: 'Reserva de emergência', color: '#65a30d' },
+  { name: 'Salário', color: '#22c55e' },
+  { name: 'Freelance', color: '#14b8a6' },
+  { name: 'Cashback', color: '#84cc16' },
+  { name: 'Reembolsos', color: '#06b6d4' },
+  { name: 'Revisar depois', color: '#9ca3af' },
 ]
-
 class PoupaDatabase extends Dexie {
   users!: Table<UserProfile, string>
   households!: Table<Household, string>
@@ -105,6 +119,7 @@ export const db = new PoupaDatabase()
 export interface TransactionInput {
   kind: TransactionKind
   description: string
+  details?: string
   amount: number
   categoryId?: string
   occurredAt: string
@@ -226,6 +241,7 @@ export async function importTransactions(userId: string, candidates: StatementIm
       userId,
       kind: candidate.kind,
       description: candidate.description.trim(),
+      details: undefined,
       amount: roundMoney(candidate.amount),
       categoryId: candidate.categoryId,
       occurredAt: candidate.occurredAt,
@@ -247,6 +263,7 @@ export async function addTransaction(userId: string, input: TransactionInput) {
     userId,
     kind: input.kind,
     description: input.description.trim(),
+    details: normalizeOptionalText(input.details),
     amount: roundMoney(input.amount),
     categoryId: input.categoryId || undefined,
     occurredAt: input.occurredAt,
@@ -261,6 +278,27 @@ export async function addTransaction(userId: string, input: TransactionInput) {
   return transaction
 }
 
+export async function updateTransaction(userId: string, transactionId: string, input: TransactionInput) {
+  const existing = await db.transactions.get(transactionId)
+  if (!existing || existing.userId !== userId) throw new Error('TRANSACTION_NOT_FOUND')
+
+  const transaction: Transaction = {
+    ...existing,
+    kind: input.kind,
+    description: input.description.trim(),
+    details: normalizeOptionalText(input.details),
+    amount: roundMoney(input.amount),
+    categoryId: input.categoryId || undefined,
+    occurredAt: input.occurredAt,
+  }
+
+  await db.transaction('rw', db.transactions, db.syncQueue, async () => {
+    await db.transactions.put(transaction)
+    await db.syncQueue.add(createSyncItem(userId, 'transaction', transaction.id, 'update'))
+  })
+
+  return transaction
+}
 export async function deleteTransactions(userId: string, transactionIds: string[]) {
   const uniqueIds = Array.from(new Set(transactionIds))
   if (uniqueIds.length === 0) return
@@ -529,6 +567,11 @@ export function maskCurrencyInput(value: string) {
   return (Number(digits) / 100).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 }
 
+function normalizeOptionalText(value?: string) {
+  const normalized = value?.trim() ?? ''
+  return normalized.length > 0 ? normalized : undefined
+}
+
 export function validateTransactionInput(input: TransactionInput) {
   if (!input.description.trim()) return 'Informe uma descrição.'
   if (!Number.isFinite(input.amount) || input.amount <= 0) return 'Informe um valor maior que zero.'
@@ -595,13 +638,3 @@ async function ensureDefaultCategories(userId: string) {
 function roundMoney(value: number) {
   return Math.round((value + Number.EPSILON) * 100) / 100
 }
-
-
-
-
-
-
-
-
-
-

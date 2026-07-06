@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc;
 using System.Net;
 using System.Net.Mail;
 using System.Security.Cryptography;
@@ -34,7 +34,9 @@ builder.Services.AddCors(options =>
 
 var connectionString = builder.Configuration.GetConnectionString("Postgres")
     ?? builder.Configuration["ConnectionStrings:Postgres"]
-    ?? "Host=localhost;Port=5432;Database=poupa_plus;Username=poupa;Password=poupa_dev";
+    ?? (builder.Environment.IsDevelopment()
+        ? "Host=localhost;Port=5432;Database=poupa_plus;Username=poupa;Password=poupa_dev"
+        : "Host=localhost;Database=poupa_plus;Username=poupa;Password=poupa_dev");
 
 builder.Services.AddSingleton(new NpgsqlDataSourceBuilder(connectionString).Build());
 builder.Services.AddSingleton<PostgresFinanceStore>();
@@ -1495,17 +1497,3 @@ public static class SyncPushProcessor
         return value ?? throw new InvalidOperationException("Payload de sync vazio.");
     }
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-

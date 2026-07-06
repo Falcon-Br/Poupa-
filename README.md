@@ -1,4 +1,4 @@
-﻿# Poupa+
+# Poupa+
 
 Poupa+ is a personal finance MVP focused on offline-first usage, API synchronization, and simple organization of goals, transactions, categories, and household groups.
 
@@ -42,17 +42,19 @@ Dependencies:
 - Docker Desktop
 - Docker Compose
 
-To build and start the full stack:
+To build and start the full stack locally with host ports published:
 
 ```powershell
-docker compose up -d --build
+docker compose -f docker-compose.yml -f docker-compose.local.yml up -d --build
 ```
+
+The base `docker-compose.yml` intentionally does not publish host ports, which avoids port collisions in Coolify/production.
 
 Local endpoints:
 
 - Frontend: `http://localhost:8080`
 - API health: `http://localhost:5254/api/health`
-- PostgreSQL: `localhost:5432`
+- PostgreSQL: `localhost:5432` when using `docker-compose.local.yml`
 
 To follow logs:
 
@@ -70,8 +72,10 @@ docker compose down
 
 ### Database
 
+For local API development with `dotnet run`, publish PostgreSQL on the host port:
+
 ```powershell
-docker compose up -d db
+docker compose -f docker-compose.yml -f docker-compose.local.yml up -d db
 ```
 
 ### Backend
@@ -125,12 +129,20 @@ dotnet build PoupaPlus.Api\PoupaPlus.Api.csproj
 ## Repository structure
 
 ```text
-backend/   .NET API, domain, and tests
-frontend/  React PWA application
-database/  PostgreSQL schema
-docs/      Functional documentation when available
-.specs/    Project and feature specifications
+backend/    .NET API, domain, and tests
+frontend/   React PWA application
+database/   PostgreSQL schema
+openspec/   OpenSpec specifications and change proposals
+.aiox-core/ AIOX framework, agents, orchestration, and IDE sync assets
 ```
+
+## Spec-driven development and orchestration
+
+This repository uses both [OpenSpec](https://github.com/Fission-AI/OpenSpec) and [AIOX](https://github.com/SynkraAI/aiox-core).
+
+- OpenSpec owns product specs and change proposals in `openspec/`
+- AIOX provides agent personas, orchestration, guardrails, and Codex skill activation through `.aiox-core/` and `.codex/skills/`
+- For product changes, start in OpenSpec; for guided execution, activate the relevant AIOX agent
 
 ## Links
 

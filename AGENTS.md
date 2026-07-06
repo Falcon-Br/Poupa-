@@ -1,6 +1,31 @@
-# AGENTS.md - Synkra AIOX (Codex CLI)
+# AGENTS.md
 
-Este arquivo define as instrucoes do projeto para o Codex CLI.
+Este repositorio usa `OpenSpec` e `AIOX` em conjunto.
+
+## Source of Truth
+
+- Specs estaveis e mudancas de produto: `openspec/specs/` e `openspec/changes/`
+- Framework e orquestracao AIOX: `.aiox-core/`
+- Configuracao do OpenSpec: `openspec/config.yaml`
+
+## Workflow
+
+1. Explore e proponha mudancas de produto com `/opsx:explore` e `/opsx:propose "<nome-da-mudanca>"`
+2. Mantenha requisitos e tarefas funcionais dentro de `openspec/`
+3. Use os agentes AIOX quando precisar de execucao guiada por persona em `/skills` ou via atalhos `@agent`
+4. Ao concluir uma mudanca, sincronize implementacao e specs antes de arquivar com `/opsx:archive`
+
+## Guardrails
+
+- Nao use artefatos legados de SDD como `.specs/`
+- Nao invente requisitos fora dos artefatos dentro de `openspec/`
+- Use `.aiox-core/` para regras operacionais e orquestracao de agentes, nao como substituto dos specs do OpenSpec
+
+---
+
+<!-- AIOX-MANAGED SECTIONS -->
+<!-- These sections are managed by AIOX. Edit content between markers carefully. -->
+<!-- Your custom content above will be preserved during updates. -->
 
 <!-- AIOX-MANAGED-START: core -->
 ## Core Rules

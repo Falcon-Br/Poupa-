@@ -1,4 +1,4 @@
-﻿import { BarChart3, CloudUpload, Eye, EyeOff, Loader2, ShieldCheck, Users } from 'lucide-react'
+import { BarChart3, CloudUpload, Eye, EyeOff, Loader2, ShieldCheck, Users } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { ToastContainer, toast } from 'react-toastify'
 import {
@@ -16,6 +16,7 @@ import {
   getActiveUserId,
   getSnapshot,
   importTransactions,
+  updateTransaction,
   storeAuthenticatedProfile,
   storeRegisteredProfiles,
   updateBudget,
@@ -33,6 +34,7 @@ import type {
   TransactionInput,
 } from './data/db'
 import type { FinanceSnapshot } from './domain/types'
+import { CategorySettingsPanel } from './features/categories/CategorySettingsPanel'
 import { Dashboard, type DashboardSyncStatus } from './features/dashboard/Dashboard'
 import { StatementImportPanel } from './features/imports/StatementImportPanel'
 import type { StatementImportCandidate } from './features/imports/statementImport'
@@ -42,6 +44,11 @@ import { TransactionForm } from './features/transactions/TransactionForm'
 
 type AuthMode = 'login' | 'register'
 
+function buildImportResultMessage(importedCount: number, duplicateCount: number) {
+  const imported = `${importedCount} lançamento${importedCount === 1 ? '' : 's'} importado${importedCount === 1 ? '' : 's'}.`
+  if (duplicateCount === 0) return `${imported} Nenhum lançamento ficou de fora por duplicidade.`
+  return `${imported} ${duplicateCount} lançamento${duplicateCount === 1 ? '' : 's'} não ${duplicateCount === 1 ? 'foi' : 'foram'} importado${duplicateCount === 1 ? '' : 's'} por já ${duplicateCount === 1 ? 'estar' : 'estarem'} duplicado${duplicateCount === 1 ? '' : 's'}.`
+}
 export default function App() {
   const [snapshot, setSnapshot] = useState<FinanceSnapshot | null>(null)
   const [isLoading, setIsLoading] = useState(true)
@@ -177,6 +184,13 @@ export default function App() {
     toast.success('Lançamento salvo. A sincronização será feita automaticamente.')
   }
 
+
+  async function handleUpdateTransaction(transactionId: string, input: TransactionInput) {
+    if (!snapshot) return
+    await updateTransaction(snapshot.user.id, transactionId, input)
+    await refreshSnapshot(snapshot.user.id)
+    toast.success('Transação atualizada.')
+  }
   async function handleDeleteTransactions(transactionIds: string[]) {
     if (!snapshot || transactionIds.length === 0) return
     await deleteTransactions(snapshot.user.id, transactionIds)
@@ -243,7 +257,6 @@ export default function App() {
     if (!snapshot) return
     await importTransactions(snapshot.user.id, candidates)
     await refreshSnapshot(snapshot.user.id)
-    toast.success('Importação concluída.')
   }
 
   async function handleCreateHousehold(input: HouseholdInput) {
@@ -470,6 +483,14 @@ export default function App() {
       onLogout={handleLogout}
       onUpdateBudget={handleUpdateBudget}
       onUpdateGoal={handleUpdateGoal}
+      onUpdateTransaction={handleUpdateTransaction}
+      categoryTools={
+        <CategorySettingsPanel
+          categories={snapshot.categories}
+          household={snapshot.household}
+          onAddCategory={handleAddCategory}
+        />
+      }
       planningTools={
         <PlanningForms
           household={snapshot.household}
@@ -480,13 +501,17 @@ export default function App() {
           showGoal={false}
         />
       }
-      importTools={
+      importTools={({ closeImportModal }) => (
         <StatementImportPanel
           categories={snapshot.categories}
           transactions={snapshot.transactions}
           onImport={handleImportTransactions}
+          onImportSuccess={({ importedCount, duplicateCount }) => {
+            closeImportModal()
+            toast.success(buildImportResultMessage(importedCount, duplicateCount))
+          }}
         />
-      }
+      )}
       sharingTools={
         <SharingPanel
           household={snapshot.household}
@@ -512,7 +537,3 @@ export default function App() {
     </>
   )
 }
-
-
-
-

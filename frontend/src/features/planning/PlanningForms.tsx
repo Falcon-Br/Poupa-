@@ -1,4 +1,4 @@
-﻿import { Palette, PiggyBank, TrendingUp } from 'lucide-react'
+import { Palette, PiggyBank, TrendingUp } from 'lucide-react'
 import { useState } from 'react'
 import type { CategoryInput, GoalInput, PredictableIncomeInput } from '../../data/db'
 import {
@@ -28,7 +28,7 @@ interface HouseholdOption {
 const fallbackCategoryColors = ['#176b5b', '#f97316', '#2563eb', '#dc2626', '#7c3aed', '#0f766e', '#ca8a04', '#be123c']
 const categoryColors = Array.from(new Set([...defaultCategoryTemplates.map((template) => template.color), ...fallbackCategoryColors]))
 
-export function PlanningForms({ household, onAddCategory, onAddGoal, onAddPredictableIncome, showCategory = true, showGoal = true }: PlanningFormsProps) {
+export function PlanningForms({ household, onAddCategory, onAddGoal, onAddPredictableIncome, showCategory = false, showGoal = true }: PlanningFormsProps) {
   const householdOption = household ? { id: household.id, name: household.name } : null
 
   return (
@@ -240,5 +240,3 @@ function PredictableIncomeForm({ onSubmit }: { onSubmit: (input: PredictableInco
     </form>
   )
 }
-
-

@@ -1,4 +1,4 @@
-import type { Category, Goal, PredictableIncome, Transaction } from './types'
+import type { Category, Goal, PredictableIncome, Transaction, TransactionKind } from './types'
 
 export interface MonthlySummary {
   income: number
@@ -48,7 +48,7 @@ const uncategorized = {
 const monthNames = [
   'Janeiro',
   'Fevereiro',
-  'Marco',
+  'Março',
   'Abril',
   'Maio',
   'Junho',
@@ -64,8 +64,16 @@ function isInMonth(date: string, month: string) {
   return date.startsWith(month)
 }
 
+export function isIncomeKind(kind: TransactionKind) {
+  return kind === 'income' || kind === 'fixed_income' || kind === 'variable_income'
+}
+
+export function isExpenseKind(kind: TransactionKind) {
+  return kind === 'fixed_expense' || kind === 'variable_expense'
+}
+
 function isExpense(transaction: Transaction) {
-  return transaction.kind === 'fixed_expense' || transaction.kind === 'variable_expense'
+  return isExpenseKind(transaction.kind)
 }
 
 function roundCurrency(value: number) {
@@ -82,7 +90,7 @@ function formatCurrency(value: number) {
 export function summarizeMonth(transactions: Transaction[], month: string): MonthlySummary {
   const monthly = transactions.filter((transaction) => isInMonth(transaction.occurredAt, month))
   const income = monthly
-    .filter((transaction) => transaction.kind === 'income')
+    .filter((transaction) => isIncomeKind(transaction.kind))
     .reduce((total, transaction) => total + transaction.amount, 0)
   const expenses = monthly.filter(isExpense).reduce((total, transaction) => total + transaction.amount, 0)
 
@@ -278,4 +286,3 @@ function previousMonth(month: string) {
   const date = new Date(Date.UTC(year, monthNumber - 2, 1))
   return `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, '0')}`
 }
-

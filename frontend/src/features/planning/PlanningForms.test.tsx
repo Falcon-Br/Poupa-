@@ -1,4 +1,4 @@
-import { cleanup, render, screen, within } from '@testing-library/react'
+import { cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { PlanningForms } from './PlanningForms'
@@ -17,30 +17,17 @@ describe('PlanningForms', () => {
     vi.clearAllMocks()
   })
 
-  it('submits a category with the active household when sharing is enabled', async () => {
-    const user = userEvent.setup()
-    const onAddCategory = vi.fn().mockResolvedValue(undefined)
-
+  it('does not show category creation by default', () => {
     render(
       <PlanningForms
         household={household}
-        onAddCategory={onAddCategory}
+        onAddCategory={vi.fn().mockResolvedValue(undefined)}
         onAddGoal={vi.fn().mockResolvedValue(undefined)}
         onAddPredictableIncome={vi.fn().mockResolvedValue(undefined)}
       />,
     )
 
-    const categoryForm = screen.getByRole('heading', { name: 'Categoria' }).closest('form')
-    expect(categoryForm).not.toBeNull()
-
-    await user.type(within(categoryForm as HTMLFormElement).getByLabelText('Nome'), 'Mercado')
-    await user.click(within(categoryForm as HTMLFormElement).getByRole('checkbox', { name: 'Compartilhar com grupo' }))
-    await user.click(within(categoryForm as HTMLFormElement).getByRole('button', { name: 'Salvar categoria' }))
-
-    expect(onAddCategory).toHaveBeenCalledWith({
-      name: 'Mercado',
-      color: '#176b5b',
-      householdId: 'household-1',
-    })
+    expect(screen.queryByRole('heading', { name: 'Categoria' })).not.toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Renda previsível' })).toBeInTheDocument()
   })
 })
