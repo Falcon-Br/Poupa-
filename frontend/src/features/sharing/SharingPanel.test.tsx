@@ -1,4 +1,4 @@
-import { cleanup, render, screen, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { Category, Goal, Household, HouseholdMember } from '../../domain/types'
 import { SharingPanel } from './SharingPanel'
@@ -80,5 +80,34 @@ describe('SharingPanel', () => {
     expect(screen.getByText('25%')).toBeInTheDocument()
     expect(screen.queryByText('Pessoal')).not.toBeInTheDocument()
     expect(screen.queryByText('Cartao pessoal')).not.toBeInTheDocument()
+  })
+
+  it('invites a member by name and email without exposing an account identifier', async () => {
+    const onAddMember = vi.fn().mockResolvedValue(undefined)
+    render(
+      <SharingPanel
+        household={household}
+        members={members}
+        categories={categories}
+        goals={goals}
+        onCreateHousehold={vi.fn().mockResolvedValue(undefined)}
+        onAddMember={onAddMember}
+      />,
+    )
+
+    fireEvent.change(screen.getByLabelText('Nome do membro'), {
+      target: { value: '  Bruno Souza  ' },
+    })
+    fireEvent.change(screen.getByLabelText('Email do membro'), {
+      target: { value: ' BRUNO@EXAMPLE.COM ' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Adicionar' }))
+
+    await waitFor(() => expect(onAddMember).toHaveBeenCalledWith({
+      name: 'Bruno Souza',
+      email: 'bruno@example.com',
+      role: 'member',
+    }))
+    expect(onAddMember.mock.calls[0][0]).not.toHaveProperty('userId')
   })
 })

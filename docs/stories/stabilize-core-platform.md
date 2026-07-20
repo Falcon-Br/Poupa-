@@ -148,6 +148,7 @@ O produto permanece um monólito implantável. O back-end será organizado em AP
 | 2026-07-15 | 1.4 | Hash adaptativo com migração legada e recuperação segura com revogação de sessões concluídos. | Dex (`@dev`) |
 | 2026-07-15 | 1.5 | Antiforgery autenticado, CORS restrito e rate limits por fluxo sensível implementados. | Dex (`@dev`) |
 | 2026-07-20 | 1.6 | Identidade server-side, isolamento IDOR e políticas familiares de leitura e gestão concluídos. | Dex (`@dev`) |
+| 2026-07-20 | 1.7 | Superfícies legadas de identidade/diretório removidas e convites familiares desacoplados de UUIDs de conta. | Dex (`@dev`) |
 ## Dev Agent Record
 
 ### Agent Model Used
@@ -158,9 +159,10 @@ Codex / GPT-5
 
 - `dotnet build backend/PoupaPlus.slnx -m:1 -v:minimal`: aprovado; permanece o aviso NU1903 registrado para a tarefa 8.7.
 - `dotnet test backend/PoupaPlus.Tests.Integration/PoupaPlus.Tests.Integration.csproj`: 56 testes aprovados com PostgreSQL 17 descartável, incluindo ownership negativo, colisões de UUID, sync forjado, escalada familiar e acesso por não membro.
-- `dotnet test backend/PoupaPlus.Tests/PoupaPlus.Tests.csproj` e arquitetura: 60 testes unitários/API e 5 testes de arquitetura aprovados.
-- Gates front-end aprovados: lint, typecheck, 57 testes Vitest e build Vite; permanece o warning de chunk de 861,47 kB para otimização posterior.
+- `dotnet test backend/PoupaPlus.Tests/PoupaPlus.Tests.csproj` e arquitetura: 61 testes unitários/API e 5 testes de arquitetura aprovados.
+- Gates front-end aprovados: lint, typecheck, 58 testes Vitest e build Vite; permanece o warning de chunk de 860,75 kB para otimização posterior.
 - Regressões encontradas e corrigidas: reader aberto no rollback de reset, ordem da constraint no backfill e empacotamento do fixture anonimizado.
+- CodeRabbit indisponível porque a distribuição WSL configurada não existe; o pre-commit aplicou degradação graciosa para os gates locais completos.
 
 ### Completion Notes List
 
@@ -178,6 +180,7 @@ Codex / GPT-5
 - Upserts financeiros rejeitam colisões cross-user, deletes estrangeiros são indistinguíveis de recursos ausentes e o payload de sync ignora identidade forjada.
 - Proprietários canônicos e membros `owner` gerenciam convites, papéis e remoções; membros comuns só leem, externos não recebem dados e o proprietário canônico é imutável.
 - Mutações com sessão exigem `X-CSRF-TOKEN`; CORS de produção é allowlist HTTPS com credenciais, e login, registro, recuperação e sync possuem limites independentes com resposta 429/Retry-After.
+- As rotas `/api/auth/local` e `/api/users`, seus use cases e operações de repositório foram removidos; convites familiares usam nome/email e nunca associam uma conta por UUID informado pelo cliente.
 
 ## File List
 
@@ -343,6 +346,10 @@ Codex / GPT-5
 - `backend/PoupaPlus.Api/Security/ApiRequestSecurity.cs`
 - `backend/PoupaPlus.Api/Controllers/V1/AntiforgeryController.cs`
 - `backend/PoupaPlus.Tests/Api/RequestSecurityTests.cs`
+- `backend/PoupaPlus.Api/PoupaPlus.Api.http`
+- `frontend/src/domain/types.ts`
+- `frontend/src/features/sharing/SharingPanel.tsx`
+- `frontend/src/features/sharing/SharingPanel.test.tsx`
 - `database/schema.sql` (removido; substituído por migrações versionadas)
 
 ## QA Results

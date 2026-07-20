@@ -6,29 +6,6 @@ namespace PoupaPlus.Infrastructure.Persistence.Repositories;
 
 public sealed class NpgsqlAuthenticationRepository(INpgsqlConnectionFactory connectionFactory) : IAuthenticationRepository
 {
-    public async Task<Account> UpsertLocalIdentityAsync(
-        Guid? requestedId,
-        string name,
-        string normalizedEmail,
-        CancellationToken cancellationToken = default)
-    {
-        await using var connection = await connectionFactory.OpenConnectionAsync(cancellationToken);
-        await using var command = CreateCommand(
-            """
-            INSERT INTO users (id, name, email)
-            VALUES (@id, @name, @email)
-            ON CONFLICT (email) DO UPDATE SET name = EXCLUDED.name
-            RETURNING id, name, email, password_hash, created_at;
-            """,
-            connection);
-        command.Parameters.AddWithValue("id", requestedId ?? Guid.NewGuid());
-        command.Parameters.AddWithValue("name", name);
-        command.Parameters.AddWithValue("email", normalizedEmail);
-        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
-        await reader.ReadAsync(cancellationToken);
-        return ReadAccount(reader);
-    }
-
     public async Task<Account?> RegisterAsync(Account account, CancellationToken cancellationToken = default)
     {
         await using var connection = await connectionFactory.OpenConnectionAsync(cancellationToken);
@@ -83,22 +60,6 @@ public sealed class NpgsqlAuthenticationRepository(INpgsqlConnectionFactory conn
         command.Parameters.AddWithValue("currentPasswordHash", currentPasswordHash);
         command.Parameters.AddWithValue("newPasswordHash", newPasswordHash);
         return await command.ExecuteNonQueryAsync(cancellationToken) == 1;
-    }
-
-    public async Task<IReadOnlyCollection<Account>> ListAsync(CancellationToken cancellationToken = default)
-    {
-        var accounts = new List<Account>();
-        await using var connection = await connectionFactory.OpenConnectionAsync(cancellationToken);
-        await using var command = CreateCommand(
-            "SELECT id, name, email, password_hash, created_at FROM users ORDER BY name, email, id",
-            connection);
-        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
-        while (await reader.ReadAsync(cancellationToken))
-        {
-            accounts.Add(ReadAccount(reader));
-        }
-
-        return accounts;
     }
 
     public async Task SavePasswordResetTokenAsync(

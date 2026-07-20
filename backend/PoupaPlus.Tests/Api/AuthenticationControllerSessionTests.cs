@@ -158,16 +158,12 @@ public sealed class AuthenticationControllerSessionTests
 
     private sealed class AuthenticationRepositoryStub(Account account) : IAuthenticationRepository
     {
-        public Task<Account> UpsertLocalIdentityAsync(Guid? requestedId, string name, string normalizedEmail, CancellationToken cancellationToken = default)
-            => Task.FromResult(account);
         public Task<Account?> RegisterAsync(Account value, CancellationToken cancellationToken = default)
             => Task.FromResult<Account?>(value);
         public Task<Account?> FindByEmailAsync(string normalizedEmail, CancellationToken cancellationToken = default)
             => Task.FromResult<Account?>(normalizedEmail == account.Email ? account : null);
         public Task<bool> UpgradePasswordHashAsync(Guid userId, string currentPasswordHash, string newPasswordHash, CancellationToken cancellationToken = default)
             => Task.FromResult(true);
-        public Task<IReadOnlyCollection<Account>> ListAsync(CancellationToken cancellationToken = default)
-            => Task.FromResult<IReadOnlyCollection<Account>>([account]);
         public Task SavePasswordResetTokenAsync(Guid userId, string tokenHash, DateTimeOffset expiresAt, CancellationToken cancellationToken = default)
             => Task.CompletedTask;
         public Task<bool> ConsumePasswordResetAsync(string normalizedEmail, string tokenHash, string newPasswordHash, CancellationToken cancellationToken = default)

@@ -162,10 +162,6 @@ export async function confirmPasswordReset(email: string, token: string, newPass
   return postJson<{ message: string }>('/api/v1/auth/password-reset/confirm', { email, token, newPassword })
 }
 
-export async function listRegisteredUsers() {
-  return getJson<UserProfile[]>('/api/users')
-}
-
 export async function listCategories() {
   return getJson<Category[]>('/api/v1/categories')
 }

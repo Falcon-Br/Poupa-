@@ -2,14 +2,13 @@
 import { useState } from 'react'
 import type { HouseholdInput, HouseholdMemberInput } from '../../data/db'
 import { validateHouseholdInput, validateHouseholdMemberInput } from '../../data/db'
-import type { Category, Goal, Household, HouseholdMember, UserProfile } from '../../domain/types'
+import type { Category, Goal, Household, HouseholdMember } from '../../domain/types'
 
 interface SharingPanelProps {
   household?: Household
   members: HouseholdMember[]
   categories: Category[]
   goals: Goal[]
-  registeredUsers?: UserProfile[]
   onCreateHousehold: (input: HouseholdInput) => Promise<void>
   onAddMember: (input: HouseholdMemberInput) => Promise<void>
 }
@@ -24,7 +23,6 @@ export function SharingPanel({
   members,
   categories,
   goals,
-  registeredUsers = [],
   onCreateHousehold,
   onAddMember,
 }: SharingPanelProps) {
@@ -34,9 +32,6 @@ export function SharingPanel({
         goals: goals.filter((goal) => goal.householdId === household.id),
       }
     : { categories: [], goals: [] }
-  const memberUserIds = new Set(members.map((member) => member.userId).filter(Boolean))
-  const memberEmails = new Set(members.map((member) => member.email))
-  const availableUsers = registeredUsers.filter((user) => !memberUserIds.has(user.id) && !memberEmails.has(user.email))
 
   return (
     <section className="panel sharing-panel">
@@ -73,7 +68,7 @@ export function SharingPanel({
             </ul>
             <SharedPlanningList sharedItems={sharedItems} />
           </div>
-          <MemberForm users={availableUsers} onSubmit={onAddMember} />
+          <MemberForm onSubmit={onAddMember} />
         </div>
       )}
     </section>
@@ -178,14 +173,19 @@ function HouseholdForm({ onSubmit }: { onSubmit: (input: HouseholdInput) => Prom
   )
 }
 
-function MemberForm({ users, onSubmit }: { users: UserProfile[]; onSubmit: (input: HouseholdMemberInput) => Promise<void> }) {
-  const [userId, setUserId] = useState('')
+function MemberForm({ onSubmit }: { onSubmit: (input: HouseholdMemberInput) => Promise<void> }) {
+  const [name, setName] = useState('')
+  const [email, setEmail] = useState('')
   const [role, setRole] = useState<HouseholdMemberInput['role']>('member')
   const [error, setError] = useState<string | null>(null)
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    const input = { userId, role }
+    const input: HouseholdMemberInput = {
+      name: name.trim(),
+      email: email.trim().toLowerCase(),
+      role,
+    }
     const validation = validateHouseholdMemberInput(input)
 
     if (validation) {
@@ -195,11 +195,12 @@ function MemberForm({ users, onSubmit }: { users: UserProfile[]; onSubmit: (inpu
 
     try {
       await onSubmit(input)
-      setUserId('')
+      setName('')
+      setEmail('')
       setRole('member')
       setError(null)
     } catch {
-      setError('A pessoa selecionada precisa estar cadastrada no sistema.')
+      setError('Não foi possível adicionar o membro. Tente novamente.')
     }
   }
 
@@ -209,19 +210,15 @@ function MemberForm({ users, onSubmit }: { users: UserProfile[]; onSubmit: (inpu
         <UserPlus size={18} />
         <h3>Adicionar membro</h3>
       </div>
-      {users.length === 0 ? (
-        <p className="muted">Cadastre outra pessoa para adicioná-la ao grupo.</p>
-      ) : (
-        <label>
-          Pessoa cadastrada
-          <select value={userId} onChange={(event) => setUserId(event.target.value)}>
-            <option value="">Selecione</option>
-            {users.map((user) => (
-              <option key={user.id} value={user.id}>{user.name} - {user.email}</option>
-            ))}
-          </select>
-        </label>
-      )}
+      <p className="muted">Convide pelo email sem revelar o diretório de contas.</p>
+      <label>
+        Nome do membro
+        <input name="memberName" value={name} onChange={(event) => setName(event.target.value)} required />
+      </label>
+      <label>
+        Email do membro
+        <input name="memberEmail" type="email" value={email} onChange={(event) => setEmail(event.target.value)} required />
+      </label>
       <label>
         Papel
         <select value={role} onChange={(event) => setRole(event.target.value as HouseholdMemberInput['role'])}>
@@ -230,7 +227,7 @@ function MemberForm({ users, onSubmit }: { users: UserProfile[]; onSubmit: (inpu
         </select>
       </label>
       {error ? <p className="form-error">{error}</p> : null}
-      <button className="secondary-action" disabled={users.length === 0} type="submit">Adicionar</button>
+      <button className="secondary-action" type="submit">Adicionar</button>
     </form>
   )
 }

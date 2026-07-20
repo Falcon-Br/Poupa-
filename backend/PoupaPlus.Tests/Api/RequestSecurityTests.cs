@@ -12,6 +12,7 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
 using PoupaPlus.Api.Controllers.V1;
 using PoupaPlus.Api.Security;
+using PoupaPlus.Application.Authentication;
 
 namespace PoupaPlus.Tests.Api;
 
@@ -72,6 +73,30 @@ public sealed class RequestSecurityTests
         AssertPolicy<AuthenticationController>(nameof(AuthenticationController.RequestReset), ApiRateLimitPolicies.Recovery);
         AssertPolicy<AuthenticationController>(nameof(AuthenticationController.ConfirmReset), ApiRateLimitPolicies.Recovery);
         AssertPolicy<SyncController>(nameof(SyncController.Push), ApiRateLimitPolicies.Synchronization);
+    }
+
+    [Fact]
+    public void RetiredAccountDisclosureSurfaceCannotReturnThroughProgramOrRepository()
+    {
+        var programPath = Path.GetFullPath(Path.Combine(
+            AppContext.BaseDirectory,
+            "../../../../PoupaPlus.Api/Program.cs"));
+        var programSource = File.ReadAllText(programPath);
+        var repositoryMethods = typeof(IAuthenticationRepository)
+            .GetMethods()
+            .Select(method => method.Name)
+            .ToArray();
+
+        Assert.DoesNotContain(
+            "app.MapPost(\"/api/auth/local\"",
+            programSource,
+            StringComparison.Ordinal);
+        Assert.DoesNotContain(
+            "app.MapGet(\"/api/users\"",
+            programSource,
+            StringComparison.Ordinal);
+        Assert.DoesNotContain("UpsertLocalIdentityAsync", repositoryMethods);
+        Assert.DoesNotContain("ListAsync", repositoryMethods);
     }
 
     [Fact]

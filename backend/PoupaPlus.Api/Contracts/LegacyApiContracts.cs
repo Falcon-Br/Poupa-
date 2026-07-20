@@ -2,7 +2,6 @@ using PoupaPlus.Application.Persistence;
 using PoupaPlus.Domain.Finance;
 
 public sealed record ApiError(string Code, string Message);
-public sealed record LocalLoginRequest(Guid? Id, string Name, string Email);
 public sealed record RegisterAccountRequest(Guid? Id, string Name, string Email, string Password);
 public sealed record LoginAccountRequest(string Email, string Password);
 public sealed record PasswordResetRequest(string Email);

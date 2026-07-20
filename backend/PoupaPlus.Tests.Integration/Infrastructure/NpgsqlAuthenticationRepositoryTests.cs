@@ -11,19 +11,23 @@ public sealed class NpgsqlAuthenticationRepositoryTests(PostgresFixture database
     public Task DisposeAsync() => Task.CompletedTask;
 
     [Fact]
-    public async Task LocalIdentityCanUpgradeOnceToPasswordAccount()
+    public async Task RegistrationDoesNotOverwriteAnExistingPasswordAccount()
     {
         var repository = CreateRepository();
-        var local = await repository.UpsertLocalIdentityAsync(null, "Ana", "ana@example.com");
-        var account = local with { PasswordHash = "legacy-hash" };
+        var account = new Account(
+            Guid.NewGuid(),
+            "Ana",
+            "ana@example.com",
+            "current-hash",
+            DateTimeOffset.MinValue);
 
         var registered = await repository.RegisterAsync(account);
         var duplicate = await repository.RegisterAsync(account with { PasswordHash = "another-hash" });
 
         Assert.NotNull(registered);
-        Assert.Equal("legacy-hash", registered.PasswordHash);
+        Assert.Equal("current-hash", registered.PasswordHash);
         Assert.Null(duplicate);
-        Assert.Equal("legacy-hash", (await repository.FindByEmailAsync("ana@example.com"))!.PasswordHash);
+        Assert.Equal("current-hash", (await repository.FindByEmailAsync("ana@example.com"))!.PasswordHash);
     }
 
     [Fact]

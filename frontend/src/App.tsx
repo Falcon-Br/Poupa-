@@ -19,11 +19,10 @@ import {
   reconcileServerCategories,
   updateTransaction,
   storeAuthenticatedProfile,
-  storeRegisteredProfiles,
   updateBudget,
   updateGoal,
 } from './data/db'
-import { ApiConnectionError, listCategories, listRegisteredUsers, loginAccount, registerAccount } from './data/api'
+import { ApiConnectionError, listCategories, loginAccount, registerAccount } from './data/api'
 import { syncPendingQueue } from './data/syncEngine'
 import type {
   BudgetInput,
@@ -127,10 +126,9 @@ export default function App() {
   async function refreshSnapshot(userId: string) {
     if (navigator.onLine) {
       try {
-        await storeRegisteredProfiles(await listRegisteredUsers())
         await reconcileServerCategories(userId, await listCategories())
       } catch {
-        // A lista online melhora o compartilhamento, mas não deve bloquear o uso offline.
+        // A reconciliação online não deve bloquear o uso offline.
       }
     }
 
@@ -520,7 +518,6 @@ export default function App() {
           members={snapshot.householdMembers}
           categories={snapshot.categories}
           goals={snapshot.goals}
-          registeredUsers={snapshot.registeredUsers?.filter((user) => user.id !== snapshot.user.id && !user.passwordHash)}
           onCreateHousehold={handleCreateHousehold}
           onAddMember={handleAddHouseholdMember}
         />

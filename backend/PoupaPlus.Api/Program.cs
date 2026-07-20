@@ -127,12 +127,10 @@ builder.Services.AddSingleton<EndAllAccountSessions>();
 builder.Services.AddSingleton<IPasswordHasher, VersionedPasswordHasher>();
 builder.Services.AddSingleton<IRecoveryTokenHasher, RecoveryTokenHasher>();
 builder.Services.AddSingleton<IRecoveryTokenGenerator, RecoveryTokenGenerator>();
-builder.Services.AddSingleton<LocalSignIn>();
 builder.Services.AddSingleton<RegisterAccount>();
 builder.Services.AddSingleton<LoginAccount>();
 builder.Services.AddSingleton<RequestPasswordReset>();
 builder.Services.AddSingleton<ConfirmPasswordReset>();
-builder.Services.AddSingleton<ListAccounts>();
 builder.Services.AddSingleton<PasswordResetEmailSender>();
 
 var enableHttpsRedirection = builder.Configuration.GetValue<bool>("EnableHttpsRedirection");
@@ -175,23 +173,6 @@ app.MapGet("/api/health", async (GetHealthStatus getHealthStatus, CancellationTo
     return Results.Ok(await getHealthStatus.ExecuteAsync(cancellationToken));
 });
 
-app.MapPost("/api/auth/local", async (LocalLoginRequest request, LocalSignIn localSignIn, CancellationToken cancellationToken) =>
-{
-    var result = await localSignIn.ExecuteAsync(
-        new LocalSignInCommand(request.Id, request.Name, request.Email),
-        cancellationToken);
-    if (result.IsFailure)
-    {
-        return Results.BadRequest(new ApiError(result.Error.Code, result.Error.Message));
-    }
-
-    return Results.Ok(new LocalUser(
-        result.Value.Id,
-        result.Value.Name,
-        result.Value.Email,
-        result.Value.CreatedAt));
-});
-
 app.MapPost("/api/auth/register", async (RegisterAccountRequest request, RegisterAccount registerAccount, CancellationToken cancellationToken) =>
 {
     var result = await registerAccount.ExecuteAsync(
@@ -205,7 +186,7 @@ app.MapPost("/api/auth/register", async (RegisterAccountRequest request, Registe
     }
 
     var user = new LocalUser(result.Value.Id, result.Value.Name, result.Value.Email, result.Value.CreatedAt);
-    return Results.Created($"/api/users/{user.Id}", user);
+    return Results.Created("/api/v1/account/me", user);
 }).RequireRateLimiting(ApiRateLimitPolicies.Registration);
 
 app.MapPost("/api/auth/login", async (LoginAccountRequest request, LoginAccount loginAccount, CancellationToken cancellationToken) =>
@@ -267,15 +248,6 @@ app.MapPost("/api/auth/password-reset/confirm", async (PasswordResetConfirmReque
 
     return Results.Ok(new PasswordResetResponse("Senha alterada com sucesso."));
 }).RequireRateLimiting(ApiRateLimitPolicies.Recovery);
-app.MapGet("/api/users", async (ListAccounts listAccounts, CancellationToken cancellationToken) =>
-{
-    var accounts = await listAccounts.ExecuteAsync(cancellationToken);
-    return Results.Ok(accounts.Select(account => new LocalUser(
-        account.Id,
-        account.Name,
-        account.Email,
-        account.CreatedAt)));
-}).RequireAuthorization();
 app.MapPost("/api/sync/push", async (SyncPushRequest request, PushSyncBatch pushSyncBatch, CancellationToken cancellationToken) =>
 {
     if (request.Items.Count == 0)

@@ -21,11 +21,6 @@ public interface IRecoveryTokenHasher
 
 public interface IAuthenticationRepository
 {
-    Task<Account> UpsertLocalIdentityAsync(
-        Guid? requestedId,
-        string name,
-        string normalizedEmail,
-        CancellationToken cancellationToken = default);
     Task<Account?> RegisterAsync(Account account, CancellationToken cancellationToken = default);
     Task<Account?> FindByEmailAsync(string normalizedEmail, CancellationToken cancellationToken = default);
     Task<bool> UpgradePasswordHashAsync(
@@ -33,7 +28,6 @@ public interface IAuthenticationRepository
         string currentPasswordHash,
         string newPasswordHash,
         CancellationToken cancellationToken = default);
-    Task<IReadOnlyCollection<Account>> ListAsync(CancellationToken cancellationToken = default);
     Task SavePasswordResetTokenAsync(
         Guid userId,
         string tokenHash,

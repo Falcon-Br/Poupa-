@@ -5,39 +5,15 @@ using PoupaPlus.Domain.Accounts;
 
 namespace PoupaPlus.Application.Authentication;
 
-public sealed record LocalSignInCommand(Guid? Id, string Name, string Email);
 public sealed record RegisterAccountCommand(Guid? Id, string Name, string Email, string Password);
 public sealed record LoginAccountCommand(string Email, string Password);
 public sealed record RequestPasswordResetCommand(string Email);
 public sealed record ConfirmPasswordResetCommand(string Email, string Token, string NewPassword);
 public sealed record PasswordResetChallenge(string NormalizedEmail, string Token);
 
-public sealed class LocalSignIn(
-    IAuthenticationRepository authenticationRepository,
-    ICategoryRepository categoryRepository)
+internal static class AccountEmail
 {
-    public async Task<Result<Account>> ExecuteAsync(
-        LocalSignInCommand command,
-        CancellationToken cancellationToken = default)
-    {
-        if (string.IsNullOrWhiteSpace(command.Name) || string.IsNullOrWhiteSpace(command.Email))
-        {
-            return Invalid<Account>("INVALID_LOGIN", "Informe nome e email.");
-        }
-
-        var account = await authenticationRepository.UpsertLocalIdentityAsync(
-            command.Id,
-            command.Name.Trim(),
-            NormalizeEmail(command.Email),
-            cancellationToken);
-        await categoryRepository.ListAsync(account.Id, cancellationToken);
-        return Result<Account>.Success(account);
-    }
-
-    private static Result<T> Invalid<T>(string code, string message)
-        => Result<T>.Failure(new ApplicationError(code, message, ApplicationErrorType.Validation));
-
-    internal static string NormalizeEmail(string email) => email.Trim().ToLowerInvariant();
+    public static string Normalize(string email) => email.Trim().ToLowerInvariant();
 }
 
 public sealed class RegisterAccount(
@@ -56,7 +32,7 @@ public sealed class RegisterAccount(
             return Failure("INVALID_REGISTER", "Informe nome, email e senha.", ApplicationErrorType.Validation);
         }
 
-        var email = LocalSignIn.NormalizeEmail(command.Email);
+        var email = AccountEmail.Normalize(command.Email);
         var account = new Account(
             command.Id ?? Guid.NewGuid(),
             command.Name.Trim(),
@@ -91,7 +67,7 @@ public sealed class LoginAccount(
             return Invalid("INVALID_LOGIN", "Informe email e senha.", ApplicationErrorType.Validation);
         }
 
-        var email = LocalSignIn.NormalizeEmail(command.Email);
+        var email = AccountEmail.Normalize(command.Email);
         var account = await authenticationRepository.FindByEmailAsync(email, cancellationToken);
         if (account?.PasswordHash is null || !passwordHasher.Verify(command.Password, email, account.PasswordHash))
         {
@@ -143,7 +119,7 @@ public sealed class RequestPasswordReset(
             return Failure("INVALID_EMAIL", "Informe um email válido.", ApplicationErrorType.Validation);
         }
 
-        var email = LocalSignIn.NormalizeEmail(command.Email);
+        var email = AccountEmail.Normalize(command.Email);
         var account = await authenticationRepository.FindByEmailAsync(email, cancellationToken);
         var token = tokenGenerator.Generate();
         var tokenHash = tokenHasher.Hash(token);
@@ -192,7 +168,7 @@ public sealed class ConfirmPasswordReset(
                 ApplicationErrorType.Validation));
         }
 
-        var email = LocalSignIn.NormalizeEmail(command.Email);
+        var email = AccountEmail.Normalize(command.Email);
         var changed = await authenticationRepository.ConsumePasswordResetAsync(
             email,
             tokenHasher.Hash(command.Token.Trim()),
@@ -205,10 +181,4 @@ public sealed class ConfirmPasswordReset(
                 "Link de recuperação inválido ou expirado.",
                 ApplicationErrorType.Validation));
     }
-}
-
-public sealed class ListAccounts(IAuthenticationRepository authenticationRepository)
-{
-    public Task<IReadOnlyCollection<Account>> ExecuteAsync(CancellationToken cancellationToken = default)
-        => authenticationRepository.ListAsync(cancellationToken);
 }

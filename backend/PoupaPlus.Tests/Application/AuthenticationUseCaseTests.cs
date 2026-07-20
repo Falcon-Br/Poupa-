@@ -78,16 +78,12 @@ public sealed class AuthenticationUseCaseTests
         public Account? Account { get; init; }
         public bool ConsumeCalled { get; private set; }
         public Guid? SavedResetUserId { get; private set; }
-        public Task<Account> UpsertLocalIdentityAsync(Guid? requestedId, string name, string normalizedEmail, CancellationToken cancellationToken = default)
-            => Task.FromResult(Account!);
         public Task<Account?> RegisterAsync(Account account, CancellationToken cancellationToken = default)
             => Task.FromResult<Account?>(account);
         public Task<Account?> FindByEmailAsync(string normalizedEmail, CancellationToken cancellationToken = default)
             => Task.FromResult(Account);
         public Task<bool> UpgradePasswordHashAsync(Guid userId, string currentPasswordHash, string newPasswordHash, CancellationToken cancellationToken = default)
             => Task.FromResult(true);
-        public Task<IReadOnlyCollection<Account>> ListAsync(CancellationToken cancellationToken = default)
-            => Task.FromResult<IReadOnlyCollection<Account>>(Account is null ? [] : [Account]);
         public Task SavePasswordResetTokenAsync(Guid userId, string tokenHash, DateTimeOffset expiresAt, CancellationToken cancellationToken = default)
         {
             SavedResetUserId = userId;

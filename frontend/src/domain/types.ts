@@ -5,7 +5,6 @@ export interface UserProfile {
   name: string
   email: string
   createdAt: string
-  passwordHash?: string
 }
 
 export interface Household {
@@ -100,5 +99,4 @@ export interface FinanceSnapshot {
   budgets: Budget[]
   predictableIncomes: PredictableIncome[]
   syncQueue: SyncQueueItem[]
-  registeredUsers?: UserProfile[]
 }

@@ -145,9 +145,8 @@ export interface HouseholdInput {
 }
 
 export interface HouseholdMemberInput {
-  userId?: string
-  name?: string
-  email?: string
+  name: string
+  email: string
   role: HouseholdMember['role']
 }
 
@@ -159,20 +158,6 @@ export async function clearActiveSession() {
   localStorage.removeItem(sessionKey)
 }
 
-export async function getRegisteredUsers() {
-  return db.users.orderBy('email').toArray()
-}
-
-
-
-export async function storeRegisteredProfiles(users: UserProfile[]) {
-  await db.users.bulkPut(users.map((user) => ({
-    id: user.id,
-    name: user.name.trim(),
-    email: user.email.trim().toLowerCase(),
-    createdAt: user.createdAt,
-  })))
-}
 export async function storeAuthenticatedProfile(user: UserProfile) {
   await db.users.put({
     id: user.id,
@@ -226,7 +211,7 @@ export async function getSnapshot(userId: string): Promise<FinanceSnapshot | nul
   const user = await db.users.get(userId)
   if (!user) return null
 
-  const [household, categories, transactions, goals, budgets, predictableIncomes, syncQueue, registeredUsers] = await Promise.all([
+  const [household, categories, transactions, goals, budgets, predictableIncomes, syncQueue] = await Promise.all([
     db.households.where('ownerUserId').equals(userId).first(),
     db.categories.where('userId').equals(userId).toArray(),
     db.transactions.where('userId').equals(userId).reverse().sortBy('occurredAt'),
@@ -234,7 +219,6 @@ export async function getSnapshot(userId: string): Promise<FinanceSnapshot | nul
     db.budgets.where('userId').equals(userId).toArray(),
     db.predictableIncomes.where('userId').equals(userId).toArray(),
     db.syncQueue.where('userId').equals(userId).toArray(),
-    getRegisteredUsers(),
   ])
   const householdMembers = household
     ? await db.householdMembers.where('householdId').equals(household.id).toArray()
@@ -250,7 +234,6 @@ export async function getSnapshot(userId: string): Promise<FinanceSnapshot | nul
     budgets,
     predictableIncomes,
     syncQueue,
-    registeredUsers,
   }
 }
 
@@ -533,25 +516,21 @@ export async function createHousehold(user: UserProfile, input: HouseholdInput) 
 }
 
 export async function addHouseholdMember(userId: string, householdId: string, input: HouseholdMemberInput) {
-  const registeredUser = input.userId
-    ? await db.users.get(input.userId)
-    : await db.users.where('email').equals((input.email ?? '').trim().toLowerCase()).first()
-
-  if (!registeredUser) throw new Error('REGISTERED_USER_REQUIRED')
+  const name = input.name.trim()
+  const email = input.email.trim().toLowerCase()
 
   const existingMember = await db.householdMembers
     .where('householdId')
     .equals(householdId)
-    .and((member) => member.userId === registeredUser.id || member.email === registeredUser.email)
+    .and((member) => member.email === email)
     .first()
   if (existingMember) return existingMember
 
   const member: HouseholdMember = {
     id: createId(),
     householdId,
-    userId: registeredUser.id,
-    name: registeredUser.name,
-    email: registeredUser.email,
+    name,
+    email,
     role: input.role,
     createdAt: new Date().toISOString(),
   }
@@ -638,8 +617,8 @@ export function validateHouseholdInput(input: HouseholdInput) {
 }
 
 export function validateHouseholdMemberInput(input: HouseholdMemberInput) {
-  if (!input.userId && !input.name?.trim() && !input.email?.trim()) return 'Informe nome e email do membro.'
-  if (!input.userId) return 'Selecione uma pessoa cadastrada.'
+  if (!input.name.trim() || !input.email.trim()) return 'Informe nome e email do membro.'
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(input.email.trim())) return 'Informe um email válido.'
   return null
 }
 

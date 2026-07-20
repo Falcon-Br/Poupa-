@@ -17,7 +17,7 @@ Priority definition:
 | Adaptive password hashing | P0 | Unit/integration: new hash format and transparent upgrade of a valid legacy SHA-256 credential (tasks 4.2, 4.10). |
 | Secure password recovery | P0 | Integration: unknown-account parity, expiry, single use, token hashing and session invalidation (tasks 4.3, 4.10). |
 | Abuse and request-forgery protection | P0 | Integration: 429 thresholds and mutation rejection without antiforgery token (tasks 4.4, 4.10). |
-| Minimal account disclosure | P0 | Negative integration: public user directory/local upsert unavailable and `/me` returns minimum profile (tasks 4.8, 4.10). |
+| Minimal account disclosure | P0 | Regression: `RequestSecurityTests.RetiredAccountDisclosureSurfaceCannotReturnThroughProgramOrRepository` and `SharingPanel` invite by name/email without UUID; negative HTTP integration remains in task 4.10. |
 
 ## tenant-data-authorization
 
