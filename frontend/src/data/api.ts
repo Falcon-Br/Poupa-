@@ -1,4 +1,4 @@
-﻿import type {
+import type {
   Budget,
   Category,
   Goal,
@@ -21,7 +21,7 @@ let activeApiBaseUrl = configuredApiBaseUrl ?? defaultApiBaseUrls[0]
 const apiBaseUrls = configuredApiBaseUrl !== undefined
   ? [configuredApiBaseUrl]
   : defaultApiBaseUrls
-const syncBatchPath = '/api/sync/push'
+const syncBatchPath = '/api/v1/sync/push'
 
 type SyncableEntity = Budget | Category | Goal | Household | HouseholdMember | PredictableIncome | Transaction
 
@@ -44,7 +44,6 @@ export class ApiHttpError extends Error {
 
 export interface SyncBatchItem {
   queueItemId: string
-  userId: string
   entity: SyncQueueItem['entity']
   entityId: string
   operation: SyncQueueItem['operation']
@@ -72,10 +71,19 @@ async function getJson<TResponse>(path: string): Promise<TResponse> {
   return response.json() as Promise<TResponse>
 }
 
-async function postJson<TResponse>(path: string, body: unknown): Promise<TResponse> {
+async function postJson<TResponse>(
+  path: string,
+  body: unknown,
+  requiresAntiforgery = false,
+): Promise<TResponse> {
+  const headers: Record<string, string> = { 'Content-Type': 'application/json' }
+  if (requiresAntiforgery) {
+    headers['X-CSRF-TOKEN'] = await getAntiforgeryToken()
+  }
+
   const response = await fetchApi(path, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers,
     body: JSON.stringify(body),
   })
 
@@ -85,6 +93,11 @@ async function postJson<TResponse>(path: string, body: unknown): Promise<TRespon
   }
 
   return response.json() as Promise<TResponse>
+}
+
+async function getAntiforgeryToken() {
+  const response = await getJson<{ token: string }>('/api/v1/auth/antiforgery')
+  return response.token
 }
 
 async function readApiErrorMessage(response: Response) {
@@ -104,7 +117,7 @@ async function fetchApi(path: string, init?: RequestInit) {
 
   for (const baseUrl of candidates) {
     try {
-      const response = await fetch(`${baseUrl}${path}`, init)
+      const response = await fetch(`${baseUrl}${path}`, { credentials: 'include', ...init })
       activeApiBaseUrl = baseUrl
       return response
     } catch (error) {
@@ -125,44 +138,41 @@ function buildLocalApiBaseUrls(port: number) {
 }
 
 export async function registerAccount(name: string, email: string, password: string) {
-  return postJson<UserProfile>('/api/auth/register', {
+  const account = await postJson<UserProfile>('/api/v1/auth/register', {
     name,
     email,
     password,
   })
+  return account
 }
 
 export async function loginAccount(email: string, password: string) {
-  return postJson<UserProfile>('/api/auth/login', {
+  const account = await postJson<UserProfile>('/api/v1/auth/login', {
     email,
     password,
   })
+  return account
 }
 
 export async function requestPasswordReset(email: string) {
-  return postJson<{ message: string }>('/api/auth/password-reset', { email })
+  return postJson<{ message: string }>('/api/v1/auth/password-reset', { email })
 }
 
 export async function confirmPasswordReset(email: string, token: string, newPassword: string) {
-  return postJson<{ message: string }>('/api/auth/password-reset/confirm', { email, token, newPassword })
+  return postJson<{ message: string }>('/api/v1/auth/password-reset/confirm', { email, token, newPassword })
 }
 
 export async function listRegisteredUsers() {
   return getJson<UserProfile[]>('/api/users')
 }
 
-export async function syncUserProfile(user: UserProfile) {
-  await postJson('/api/auth/local', {
-    id: user.id,
-    name: user.name,
-    email: user.email,
-  })
+export async function listCategories() {
+  return getJson<Category[]>('/api/v1/categories')
 }
 
 export function createSyncBatchItem(item: SyncQueueItem, entity?: SyncableEntity): SyncBatchItem {
   return {
     queueItemId: item.id,
-    userId: item.userId,
     entity: item.entity,
     entityId: item.entityId,
     operation: item.operation,
@@ -171,14 +181,13 @@ export function createSyncBatchItem(item: SyncQueueItem, entity?: SyncableEntity
 }
 
 export async function pushSyncBatch(items: SyncBatchItem[]) {
-  const response = await postJson<SyncBatchResponse>(syncBatchPath, { items })
+  const response = await postJson<SyncBatchResponse>(syncBatchPath, { items }, true)
   return response.results
 }
 
 function toHouseholdPayload(household: Household) {
   return {
     id: household.id,
-    ownerUserId: household.ownerUserId,
     name: household.name,
   }
 }
@@ -187,7 +196,6 @@ function toHouseholdMemberPayload(member: HouseholdMember) {
   return {
     id: member.id,
     householdId: member.householdId,
-    userId: member.userId,
     name: member.name,
     email: member.email,
     role: member.role,
@@ -197,7 +205,6 @@ function toHouseholdMemberPayload(member: HouseholdMember) {
 function toCategoryPayload(category: Category) {
   return {
     id: category.id,
-    userId: category.userId,
     householdId: category.householdId,
     name: category.name,
     color: category.color,
@@ -207,7 +214,6 @@ function toCategoryPayload(category: Category) {
 function toTransactionPayload(transaction: Transaction) {
   return {
     id: transaction.id,
-    userId: transaction.userId,
     kind: toApiTransactionKind(transaction.kind),
     description: transaction.description,
     amount: transaction.amount,
@@ -219,7 +225,6 @@ function toTransactionPayload(transaction: Transaction) {
 function toGoalPayload(goal: Goal) {
   return {
     id: goal.id,
-    userId: goal.userId,
     householdId: goal.householdId,
     kind: goal.kind === 'debt' ? 'Debt' : 'Saving',
     name: goal.name,
@@ -231,7 +236,6 @@ function toGoalPayload(goal: Goal) {
 function toBudgetPayload(budget: Budget) {
   return {
     id: budget.id,
-    userId: budget.userId,
     categoryId: budget.categoryId,
     name: budget.name,
     color: budget.color,
@@ -248,7 +252,6 @@ function toBudgetPayload(budget: Budget) {
 function toPredictableIncomePayload(income: PredictableIncome) {
   return {
     id: income.id,
-    userId: income.userId,
     description: income.description,
     amount: income.amount,
   }

@@ -16,27 +16,10 @@ import type {
 import type { StatementImportCandidate } from '../features/imports/statementImport'
 
 const sessionKey = 'poupa-plus.activeUserId'
-export const defaultCategoryTemplates = [
-  { name: 'Moradia', color: '#176b5b' },
-  { name: 'Alimentação', color: '#f97316' },
-  { name: 'Transporte', color: '#2563eb' },
-  { name: 'Saúde', color: '#dc2626' },
-  { name: 'Lazer', color: '#7c3aed' },
-  { name: 'Educação', color: '#0891b2' },
-  { name: 'Assinaturas', color: '#9333ea' },
-  { name: 'Contas da casa', color: '#0f766e' },
-  { name: 'Compras', color: '#be123c' },
-  { name: 'Trabalho', color: '#475569' },
-  { name: 'Família', color: '#db2777' },
-  { name: 'Viagem', color: '#0284c7' },
-  { name: 'Impostos', color: '#ca8a04' },
-  { name: 'Investimentos', color: '#16a34a' },
-  { name: 'Reserva de emergência', color: '#65a30d' },
-  { name: 'Salário', color: '#22c55e' },
-  { name: 'Freelance', color: '#14b8a6' },
-  { name: 'Cashback', color: '#84cc16' },
-  { name: 'Reembolsos', color: '#06b6d4' },
-  { name: 'Revisar depois', color: '#9ca3af' },
+export const categoryColorPalette = [
+  '#176b5b', '#f97316', '#2563eb', '#dc2626', '#7c3aed', '#0891b2', '#9333ea',
+  '#0f766e', '#be123c', '#475569', '#db2777', '#0284c7', '#ca8a04', '#16a34a',
+  '#65a30d', '#22c55e', '#14b8a6', '#84cc16', '#06b6d4', '#9ca3af',
 ]
 class PoupaDatabase extends Dexie {
   users!: Table<UserProfile, string>
@@ -198,8 +181,46 @@ export async function storeAuthenticatedProfile(user: UserProfile) {
     createdAt: user.createdAt,
   })
   localStorage.setItem(sessionKey, user.id)
-  await ensureDefaultCategories(user.id)
   return user
+}
+
+export async function reconcileServerCategories(userId: string, serverCategories: Category[]) {
+  const scopedCategories = serverCategories.filter((category) => category.userId === userId)
+  if (scopedCategories.length === 0) return
+
+  const serverByTemplate = new Map(
+    scopedCategories
+      .filter((category) => !category.householdId)
+      .map((category) => [categoryTemplateKey(category.name), category]),
+  )
+
+  await db.transaction('rw', db.categories, db.transactions, db.budgets, db.syncQueue, async () => {
+    const localCategories = await db.categories.where('userId').equals(userId).toArray()
+    for (const localCategory of localCategories) {
+      if (localCategory.householdId) continue
+      const authoritativeCategory = serverByTemplate.get(categoryTemplateKey(localCategory.name))
+      if (!authoritativeCategory || authoritativeCategory.id === localCategory.id) continue
+
+      await db.transactions
+        .where('categoryId')
+        .equals(localCategory.id)
+        .and((transaction) => transaction.userId === userId)
+        .modify({ categoryId: authoritativeCategory.id })
+      await db.budgets
+        .where('categoryId')
+        .equals(localCategory.id)
+        .and((budget) => budget.userId === userId)
+        .modify({ categoryId: authoritativeCategory.id })
+      await db.syncQueue
+        .where('entityId')
+        .equals(localCategory.id)
+        .and((item) => item.userId === userId && item.entity === 'category')
+        .delete()
+      await db.categories.delete(localCategory.id)
+    }
+
+    await db.categories.bulkPut(scopedCategories)
+  })
 }
 export async function getSnapshot(userId: string): Promise<FinanceSnapshot | null> {
   const user = await db.users.get(userId)
@@ -622,17 +643,13 @@ export function validateHouseholdMemberInput(input: HouseholdMemberInput) {
   return null
 }
 
-async function ensureDefaultCategories(userId: string) {
-  const existingCount = await db.categories.where('userId').equals(userId).count()
-  if (existingCount > 0) return
-
-  await db.categories.bulkAdd(
-    defaultCategoryTemplates.map((template) => ({
-      id: createId(),
-      userId,
-      ...template,
-    })),
-  )
+function categoryTemplateKey(name: string) {
+  const normalized = name
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .trim()
+    .toLowerCase()
+  return normalized === 'casa' ? 'moradia' : normalized
 }
 
 function roundMoney(value: number) {

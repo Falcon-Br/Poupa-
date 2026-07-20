@@ -1,5 +1,9 @@
 <Solution>
   <Project Path="PoupaPlus.Api/PoupaPlus.Api.csproj" />
+  <Project Path="PoupaPlus.Application/PoupaPlus.Application.csproj" />
   <Project Path="PoupaPlus.Domain/PoupaPlus.Domain.csproj" />
+  <Project Path="PoupaPlus.Infrastructure/PoupaPlus.Infrastructure.csproj" />
+  <Project Path="PoupaPlus.Tests.Architecture/PoupaPlus.Tests.Architecture.csproj" />
+  <Project Path="PoupaPlus.Tests.Integration/PoupaPlus.Tests.Integration.csproj" />
   <Project Path="PoupaPlus.Tests/PoupaPlus.Tests.csproj" />
 </Solution>

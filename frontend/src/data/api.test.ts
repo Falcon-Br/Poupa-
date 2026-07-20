@@ -3,14 +3,16 @@ import { createSyncBatchItem, pushSyncBatch } from './api'
 
 describe('planning sync payloads', () => {
   beforeEach(() => {
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
+    vi.stubGlobal('fetch', vi.fn().mockImplementation((url: string) => Promise.resolve({
       ok: true,
-      json: vi.fn().mockResolvedValue({ results: [] }),
+      json: vi.fn().mockResolvedValue(url.endsWith('/api/v1/auth/antiforgery')
+        ? { token: 'csrf-token' }
+        : { results: [] }),
       text: vi.fn().mockResolvedValue(''),
-    }))
+    })))
   })
 
-  it('preserves householdId when building a shared category sync payload', () => {
+  it('preserves householdId without sending owner identity in a category payload', () => {
     const batchItem = createSyncBatchItem({
       id: 'queue-1',
       userId: 'user-1',
@@ -27,18 +29,21 @@ describe('planning sync payloads', () => {
       color: '#176b5b',
     })
 
-    expect(batchItem).toEqual(expect.objectContaining({
+    expect(batchItem).toEqual({
+      queueItemId: 'queue-1',
+      entity: 'category',
+      entityId: 'category-1',
+      operation: 'create',
       payload: {
         id: 'category-1',
-        userId: 'user-1',
         householdId: 'household-1',
         name: 'Mercado',
         color: '#176b5b',
       },
-    }))
+    })
   })
 
-  it('preserves householdId and enum mapping when building a shared goal sync payload', () => {
+  it('preserves householdId and enum mapping without sending owner identity in a goal payload', () => {
     const batchItem = createSyncBatchItem({
       id: 'queue-2',
       userId: 'user-1',
@@ -57,19 +62,15 @@ describe('planning sync payloads', () => {
       currentAmount: 250,
     })
 
-    expect(batchItem).toEqual(expect.objectContaining({
-      payload: {
-        id: 'goal-1',
-        userId: 'user-1',
-        householdId: 'household-1',
-        kind: 'Saving',
-        name: 'Reserva',
-        targetAmount: 1000,
-        currentAmount: 250,
-      },
-    }))
+    expect(batchItem.payload).toEqual({
+      id: 'goal-1',
+      householdId: 'household-1',
+      kind: 'Saving',
+      name: 'Reserva',
+      targetAmount: 1000,
+      currentAmount: 250,
+    })
   })
-
 
   it('maps fixed and variable income transaction kinds in sync payloads', () => {
     const fixedIncome = createSyncBatchItem({
@@ -110,18 +111,19 @@ describe('planning sync payloads', () => {
 
     expect(fixedIncome.payload).toEqual(expect.objectContaining({ kind: 'FixedIncome' }))
     expect(variableIncome.payload).toEqual(expect.objectContaining({ kind: 'VariableIncome' }))
+    expect(fixedIncome.payload).not.toHaveProperty('userId')
+    expect(variableIncome.payload).not.toHaveProperty('userId')
   })
-  it('posts pending items as a single sync batch request', async () => {
+
+  it('posts a protected identity-free batch with an antiforgery token', async () => {
     await pushSyncBatch([
       {
         queueItemId: 'queue-1',
-        userId: 'user-1',
         entity: 'transaction',
         entityId: 'transaction-1',
         operation: 'create',
         payload: {
           id: 'transaction-1',
-          userId: 'user-1',
           kind: 'VariableExpense',
           description: 'Mercado',
           amount: 120,
@@ -130,33 +132,49 @@ describe('planning sync payloads', () => {
       },
     ])
 
-    expect(fetch).toHaveBeenCalledWith('http://localhost:5254/api/sync/push', expect.objectContaining({
-      body: JSON.stringify({
-        items: [
-          {
-            queueItemId: 'queue-1',
-            userId: 'user-1',
-            entity: 'transaction',
-            entityId: 'transaction-1',
-            operation: 'create',
-            payload: {
-              id: 'transaction-1',
-              userId: 'user-1',
-              kind: 'VariableExpense',
-              description: 'Mercado',
-              amount: 120,
-              occurredAt: '2026-06-18',
+    expect(fetch).toHaveBeenNthCalledWith(
+      1,
+      'http://localhost:5254/api/v1/auth/antiforgery',
+      expect.objectContaining({ credentials: 'include' }),
+    )
+    expect(fetch).toHaveBeenNthCalledWith(
+      2,
+      'http://localhost:5254/api/v1/sync/push',
+      expect.objectContaining({
+        headers: {
+          'Content-Type': 'application/json',
+          'X-CSRF-TOKEN': 'csrf-token',
+        },
+        body: JSON.stringify({
+          items: [
+            {
+              queueItemId: 'queue-1',
+              entity: 'transaction',
+              entityId: 'transaction-1',
+              operation: 'create',
+              payload: {
+                id: 'transaction-1',
+                kind: 'VariableExpense',
+                description: 'Mercado',
+                amount: 120,
+                occurredAt: '2026-06-18',
+              },
             },
-          },
-        ],
+          ],
+        }),
       }),
-    }))
+    )
   })
 
   it('falls back to port 5000 when the default API port is unreachable', async () => {
     const fetchMock = vi.fn()
       .mockRejectedValueOnce(new TypeError('Failed to fetch'))
       .mockRejectedValueOnce(new TypeError('Failed to fetch'))
+      .mockResolvedValueOnce({
+        ok: true,
+        json: vi.fn().mockResolvedValue({ token: 'fallback-token' }),
+        text: vi.fn().mockResolvedValue(''),
+      })
       .mockResolvedValueOnce({
         ok: true,
         json: vi.fn().mockResolvedValue({ results: [] }),
@@ -167,8 +185,9 @@ describe('planning sync payloads', () => {
 
     await pushSyncBatch([])
 
-    expect(fetchMock).toHaveBeenNthCalledWith(1, 'http://localhost:5254/api/sync/push', expect.any(Object))
-    expect(fetchMock).toHaveBeenNthCalledWith(2, 'http://127.0.0.1:5254/api/sync/push', expect.any(Object))
-    expect(fetchMock).toHaveBeenNthCalledWith(3, 'http://localhost:5000/api/sync/push', expect.any(Object))
+    expect(fetchMock).toHaveBeenNthCalledWith(1, 'http://localhost:5254/api/v1/auth/antiforgery', expect.any(Object))
+    expect(fetchMock).toHaveBeenNthCalledWith(2, 'http://127.0.0.1:5254/api/v1/auth/antiforgery', expect.any(Object))
+    expect(fetchMock).toHaveBeenNthCalledWith(3, 'http://localhost:5000/api/v1/auth/antiforgery', expect.any(Object))
+    expect(fetchMock).toHaveBeenNthCalledWith(4, 'http://localhost:5000/api/v1/sync/push', expect.any(Object))
   })
 })

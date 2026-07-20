@@ -33,7 +33,8 @@ These are the main technologies used in the project:
 
 - `frontend`: web application served by Nginx
 - `api`: .NET API for authentication, synchronization, and finance domain logic
-- `db`: PostgreSQL with initial schema in `database/schema.sql`
+- `migrate`: one-shot runner that applies the ordered, checksummed SQL migrations
+- `db`: PostgreSQL database; the API runtime only starts after the required schema version is present
 
 ## Running with Docker
 
@@ -148,7 +149,7 @@ This repository uses both [OpenSpec](https://github.com/Fission-AI/OpenSpec) and
 
 - Repository: this local project will be published to GitHub as an MVP
 - Docker Compose: [`docker-compose.yml`](./docker-compose.yml)
-- Initial schema: [`database/schema.sql`](./database/schema.sql)
+- Versioned migrations: [`backend/PoupaPlus.Infrastructure/Persistence/Migrations/Scripts`](./backend/PoupaPlus.Infrastructure/Persistence/Migrations/Scripts)
 
 ## Version
 

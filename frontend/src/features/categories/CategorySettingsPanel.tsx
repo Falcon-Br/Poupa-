@@ -1,7 +1,7 @@
-﻿import { Palette } from 'lucide-react'
+import { Palette } from 'lucide-react'
 import { useState } from 'react'
 import type { CategoryInput } from '../../data/db'
-import { defaultCategoryTemplates, validateCategoryInput } from '../../data/db'
+import { categoryColorPalette, validateCategoryInput } from '../../data/db'
 import type { Category, Household } from '../../domain/types'
 
 interface CategorySettingsPanelProps {
@@ -10,8 +10,7 @@ interface CategorySettingsPanelProps {
   onAddCategory: (input: CategoryInput) => Promise<void>
 }
 
-const fallbackCategoryColors = ['#176b5b', '#f97316', '#2563eb', '#dc2626', '#7c3aed', '#0f766e', '#ca8a04', '#be123c']
-const categoryColors = Array.from(new Set([...defaultCategoryTemplates.map((template) => template.color), ...fallbackCategoryColors]))
+const categoryColors = categoryColorPalette
 
 export function CategorySettingsPanel({ categories, household, onAddCategory }: CategorySettingsPanelProps) {
   const [name, setName] = useState('')

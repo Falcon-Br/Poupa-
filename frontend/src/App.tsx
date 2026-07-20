@@ -16,13 +16,14 @@ import {
   getActiveUserId,
   getSnapshot,
   importTransactions,
+  reconcileServerCategories,
   updateTransaction,
   storeAuthenticatedProfile,
   storeRegisteredProfiles,
   updateBudget,
   updateGoal,
 } from './data/db'
-import { ApiConnectionError, listRegisteredUsers, loginAccount, registerAccount } from './data/api'
+import { ApiConnectionError, listCategories, listRegisteredUsers, loginAccount, registerAccount } from './data/api'
 import { syncPendingQueue } from './data/syncEngine'
 import type {
   BudgetInput,
@@ -127,6 +128,7 @@ export default function App() {
     if (navigator.onLine) {
       try {
         await storeRegisteredProfiles(await listRegisteredUsers())
+        await reconcileServerCategories(userId, await listCategories())
       } catch {
         // A lista online melhora o compartilhamento, mas não deve bloquear o uso offline.
       }

@@ -1,7 +1,6 @@
-﻿import {
+import {
   createSyncBatchItem,
   pushSyncBatch,
-  syncUserProfile,
   type SyncBatchItem,
   type SyncBatchItemResult,
 } from './api'
@@ -34,11 +33,6 @@ export interface SyncResult {
 }
 
 export async function syncPendingQueue(userId: string): Promise<SyncResult> {
-  const user = await db.users.get(userId)
-  if (user) {
-    await syncUserProfile(user)
-  }
-
   const initialPendingItems = await loadPendingQueue(userId)
   await ensureReferencedCategoriesAreQueued(userId, initialPendingItems)
   const pendingItems = orderSyncItems(await loadPendingQueue(userId))
@@ -157,7 +151,3 @@ async function loadLocalEntity(item: SyncQueueItem) {
   if (item.entity === 'budget') return db.budgets.get(item.entityId)
   return db.transactions.get(item.entityId)
 }
-
-
-
-

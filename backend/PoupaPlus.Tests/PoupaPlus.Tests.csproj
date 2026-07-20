@@ -20,6 +20,8 @@
 
   <ItemGroup>
     <ProjectReference Include="..\PoupaPlus.Domain\PoupaPlus.Domain.csproj" />
+    <ProjectReference Include="..\PoupaPlus.Application\PoupaPlus.Application.csproj" />
+    <ProjectReference Include="..\PoupaPlus.Api\PoupaPlus.Api.csproj" />
   </ItemGroup>
 
 </Project>

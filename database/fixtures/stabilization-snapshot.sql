@@ -1,0 +1,40 @@
+BEGIN;
+
+INSERT INTO users (id, name, email)
+VALUES
+    ('10000000-0000-0000-0000-000000000001', 'Fixture Alpha', 'alpha@example.test'),
+    ('10000000-0000-0000-0000-000000000002', 'Fixture Beta', 'beta@example.test');
+
+INSERT INTO households (id, owner_user_id, name)
+VALUES ('20000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000001', 'Casa Fixture');
+
+INSERT INTO household_members (id, household_id, user_id, name, email, role)
+VALUES
+    ('21000000-0000-0000-0000-000000000001', '20000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000001', 'Fixture Alpha', 'alpha@example.test', 'owner'),
+    ('21000000-0000-0000-0000-000000000002', '20000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000002', 'Fixture Beta', 'beta@example.test', 'member');
+
+INSERT INTO categories (id, user_id, household_id, name, color)
+VALUES
+    ('30000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000001', '20000000-0000-0000-0000-000000000001', 'Moradia Fixture', '#176b5b'),
+    ('30000000-0000-0000-0000-000000000002', '10000000-0000-0000-0000-000000000001', NULL, 'Alimentação Fixture', '#f97316'),
+    ('30000000-0000-0000-0000-000000000003', '10000000-0000-0000-0000-000000000002', NULL, 'Transporte Fixture', '#2563eb');
+
+INSERT INTO transactions (id, user_id, kind, description, amount, category_id, occurred_at, created_at)
+VALUES
+    ('40000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000001', 'fixed_income', 'Renda Alpha', 5000.00, NULL, '2026-05-05', '2026-05-05T12:00:00Z'),
+    ('40000000-0000-0000-0000-000000000002', '10000000-0000-0000-0000-000000000001', 'fixed_expense', 'Moradia Alpha', 1400.00, '30000000-0000-0000-0000-000000000001', '2026-05-10', '2026-05-10T12:00:00Z'),
+    ('40000000-0000-0000-0000-000000000003', '10000000-0000-0000-0000-000000000001', 'variable_expense', 'Mercado Alpha', 325.50, '30000000-0000-0000-0000-000000000002', '2026-06-10', '2026-06-10T12:00:00Z'),
+    ('40000000-0000-0000-0000-000000000004', '10000000-0000-0000-0000-000000000002', 'fixed_income', 'Renda Beta', 3000.00, NULL, '2026-06-05', '2026-06-05T12:00:00Z');
+
+INSERT INTO goals (id, user_id, household_id, kind, name, target_amount, current_amount)
+VALUES ('50000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000001', NULL, 'saving', 'Reserva Fixture', 10000.00, 2500.00);
+
+INSERT INTO predictable_incomes (id, user_id, description, amount, frequency)
+VALUES ('60000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000001', 'Renda previsível fixture', 5000.00, 'monthly');
+
+INSERT INTO sync_queue (id, user_id, entity, entity_id, operation, status, created_at)
+VALUES
+    ('70000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000001', 'transaction', '40000000-0000-0000-0000-000000000003', 'create', 'pending', '2026-06-10T12:01:00Z'),
+    ('70000000-0000-0000-0000-000000000002', '10000000-0000-0000-0000-000000000002', 'transaction', '40000000-0000-0000-0000-000000000004', 'create', 'failed', '2026-06-05T12:01:00Z');
+
+COMMIT;

@@ -1,6 +1,5 @@
-﻿import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import {
-  defaultCategoryTemplates,
   validateCategoryInput,
   validateGoalInput,
   validateHouseholdInput,
@@ -13,31 +12,6 @@ describe('local finance input validation', () => {
     expect(validateCategoryInput({ name: '   ', color: '#176b5b' })).toBe('Informe o nome da categoria.')
   })
 
-
-  it('ships expanded default categories for new users', () => {
-    expect(defaultCategoryTemplates.map((template) => template.name)).toEqual(expect.arrayContaining([
-      'Moradia',
-      'Alimentação',
-      'Transporte',
-      'Saúde',
-      'Lazer',
-      'Educação',
-      'Assinaturas',
-      'Contas da casa',
-      'Compras',
-      'Trabalho',
-      'Família',
-      'Viagem',
-      'Impostos',
-      'Investimentos',
-      'Reserva de emergência',
-      'Salário',
-      'Freelance',
-      'Cashback',
-      'Reembolsos',
-      'Revisar depois',
-    ]))
-  })
   it('requires a valid goal target amount', () => {
     expect(
       validateGoalInput({

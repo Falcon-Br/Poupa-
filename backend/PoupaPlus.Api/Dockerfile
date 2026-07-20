@@ -3,6 +3,8 @@ FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 WORKDIR /src
 
 COPY PoupaPlus.Domain/PoupaPlus.Domain.csproj PoupaPlus.Domain/
+COPY PoupaPlus.Application/PoupaPlus.Application.csproj PoupaPlus.Application/
+COPY PoupaPlus.Infrastructure/PoupaPlus.Infrastructure.csproj PoupaPlus.Infrastructure/
 COPY PoupaPlus.Api/PoupaPlus.Api.csproj PoupaPlus.Api/
 RUN dotnet restore PoupaPlus.Api/PoupaPlus.Api.csproj
 

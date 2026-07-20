@@ -8,12 +8,43 @@ services:
       POSTGRES_PASSWORD: poupa_dev
     volumes:
       - poupa_plus_pgdata:/var/lib/postgresql/data
-      - ./database/schema.sql:/docker-entrypoint-initdb.d/001-schema.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U poupa -d poupa_plus"]
       interval: 10s
       timeout: 5s
       retries: 5
+
+  db-bootstrap:
+    image: postgres:17-alpine
+    environment:
+      PGHOST: db
+      PGDATABASE: poupa_plus
+      PGUSER: poupa
+      PGPASSWORD: poupa_dev
+      POUPA_RUNTIME_DB_USER: poupa_runtime
+      POUPA_RUNTIME_DB_PASSWORD: poupa_runtime_dev
+    volumes:
+      - ./database/bootstrap/provision-runtime-role.sh:/bootstrap/provision-runtime-role.sh:ro
+    entrypoint: ["/bin/sh", "/bootstrap/provision-runtime-role.sh"]
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: "no"
+
+  migrate:
+    build:
+      context: ./backend
+      dockerfile: PoupaPlus.Api/Dockerfile
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ConnectionStrings__Postgres: Host=db;Port=5432;Database=poupa_plus;Username=poupa_runtime;Password=poupa_runtime_dev
+      ConnectionStrings__Migrations: Host=db;Port=5432;Database=poupa_plus;Username=poupa;Password=poupa_dev
+      Database__RuntimeRoleName: poupa_runtime
+    command: ["migrate"]
+    depends_on:
+      db-bootstrap:
+        condition: service_completed_successfully
+    restart: "no"
 
   api:
     build:
@@ -23,11 +54,15 @@ services:
     environment:
       ASPNETCORE_ENVIRONMENT: Development
       ASPNETCORE_URLS: http://+:8080
-      ConnectionStrings__Postgres: Host=db;Port=5432;Database=poupa_plus;Username=poupa;Password=poupa_dev
+      ConnectionStrings__Postgres: Host=db;Port=5432;Database=poupa_plus;Username=poupa_runtime;Password=poupa_runtime_dev
       EnableHttpsRedirection: "false"
+      DataProtection__KeysPath: /app/data-protection-keys
+    volumes:
+      - poupa_plus_dataprotection:/app/data-protection-keys
+
     depends_on:
-      db:
-        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
 
   frontend:
     build:
@@ -40,3 +75,4 @@ services:
 
 volumes:
   poupa_plus_pgdata:
+  poupa_plus_dataprotection:
