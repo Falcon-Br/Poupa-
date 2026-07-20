@@ -40,7 +40,7 @@
 - [x] 4.6 Aplicar ownership no SQL e testes negativos a transações, categorias, metas, orçamentos, rendas e quaisquer demais recursos financeiros.
 - [x] 4.7 Implementar políticas de papel familiar para leitura, convite, alteração de papel e remoção, com testes de escalada e acesso por não membro.
 - [x] 4.8 Remover/restringir `/api/auth/local`, diretório público `/api/users` e associação arbitrária por UUID, preservando apenas fluxos autenticados necessários.
-- [ ] 4.9 Remover `frontend/public/stitch`, referências a scripts remotos e entradas de precache; versionar o service worker para purgar caches antigos.
+- [x] 4.9 Remover `frontend/public/stitch`, referências a scripts remotos e entradas de precache; versionar o service worker para purgar caches antigos.
 - [ ] 4.10 Cobrir autenticação, CSRF, enumeração, IDOR, reset, rate limit e isolamento familiar com testes de integração e E2E negativos.
 
 ## 5. Correção dos dados e cálculos financeiros

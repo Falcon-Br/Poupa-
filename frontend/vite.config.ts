@@ -28,7 +28,14 @@ export default defineConfig({
         ]
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2}']
+        cacheId: 'poupa-plus-v2',
+        // The versioned activation migration purges obsolete precaches and unsafe runtime caches.
+        cleanupOutdatedCaches: false,
+        clientsClaim: true,
+        skipWaiting: true,
+        importScripts: ['pwa-cache-migration-v2.js'],
+        globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2}'],
+        globIgnores: ['**/stitch/**']
       },
       devOptions: {
         enabled: true

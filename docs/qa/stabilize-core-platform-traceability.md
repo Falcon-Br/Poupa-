@@ -75,7 +75,7 @@ Priority definition:
 | Accessible forms and custom controls | P2 | Component/axe-style semantic checks plus keyboard tests for login, selects, calendar and tabs (tasks 7.5, 7.8). |
 | Honest recovery flow | P0 | E2E: request/reset path, non-enumerating result, expiry and reuse state (tasks 7.2, 7.8). |
 | User-scoped local data lifecycle | P0 | Dexie/E2E: user isolation, no reusable credential, logout clearing and pending-work warning (tasks 6.6, 7.6). |
-| Safe PWA assets and cache upgrades | P0 | Build assertion and service-worker upgrade test exclude/purge `stitch` and remote executable assets (task 4.9). |
+| Safe PWA assets and cache upgrades | P0 | Passed: `npm run build` executes `verify:pwa`, excludes `stitch`/remote executable assets from the emitted precache and simulates activation purging unsafe legacy caches while preserving safe caches (task 4.9). |
 | Testable front-end boundaries | P2 | Unit/component tests inject API, sync, persistence and clock without live network/global mutable state (task 7.7). |
 
 ## production-operational-hardening

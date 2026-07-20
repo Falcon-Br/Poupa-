@@ -5,11 +5,12 @@
   "type": "module",
   "scripts": {
     "dev": "vite --host 127.0.0.1",
-    "build": "tsc -b && vite build",
+    "build": "tsc -b && vite build && npm run verify:pwa",
     "preview": "vite preview --host 127.0.0.1",
     "test": "vitest",
     "typecheck": "tsc -b",
-    "lint": "npm run typecheck -- --pretty false"
+    "lint": "npm run typecheck -- --pretty false",
+    "verify:pwa": "node scripts/verify-pwa-assets.mjs"
   },
   "dependencies": {
     "date-fns": "^4.4.0",

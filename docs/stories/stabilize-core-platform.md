@@ -149,6 +149,7 @@ O produto permanece um monólito implantável. O back-end será organizado em AP
 | 2026-07-15 | 1.5 | Antiforgery autenticado, CORS restrito e rate limits por fluxo sensível implementados. | Dex (`@dev`) |
 | 2026-07-20 | 1.6 | Identidade server-side, isolamento IDOR e políticas familiares de leitura e gestão concluídos. | Dex (`@dev`) |
 | 2026-07-20 | 1.7 | Superfícies legadas de identidade/diretório removidas e convites familiares desacoplados de UUIDs de conta. | Dex (`@dev`) |
+| 2026-07-20 | 1.8 | Assets públicos inseguros removidos; precache e upgrade do service worker protegidos por gate automatizado. | Dex (`@dev`) |
 ## Dev Agent Record
 
 ### Agent Model Used
@@ -162,6 +163,7 @@ Codex / GPT-5
 - `dotnet test backend/PoupaPlus.Tests/PoupaPlus.Tests.csproj` e arquitetura: 61 testes unitários/API e 5 testes de arquitetura aprovados.
 - Gates front-end aprovados: lint, typecheck, 58 testes Vitest e build Vite; permanece o warning de chunk de 860,75 kB para otimização posterior.
 - Regressões encontradas e corrigidas: reader aberto no rollback de reset, ordem da constraint no backfill e empacotamento do fixture anonimizado.
+- Gate PWA aprovado no build: precache reduzido de 32 para 8 entradas; verificação do bundle e simulação de upgrade confirmam exclusão/purga de `stitch` e Tailwind remoto, preservando caches seguros.
 - CodeRabbit indisponível porque a distribuição WSL configurada não existe; o pre-commit aplicou degradação graciosa para os gates locais completos.
 
 ### Completion Notes List
@@ -181,6 +183,7 @@ Codex / GPT-5
 - Proprietários canônicos e membros `owner` gerenciam convites, papéis e remoções; membros comuns só leem, externos não recebem dados e o proprietário canônico é imutável.
 - Mutações com sessão exigem `X-CSRF-TOKEN`; CORS de produção é allowlist HTTPS com credenciais, e login, registro, recuperação e sync possuem limites independentes com resposta 429/Retry-After.
 - As rotas `/api/auth/local` e `/api/users`, seus use cases e operações de repositório foram removidos; convites familiares usam nome/email e nunca associam uma conta por UUID informado pelo cliente.
+- Protótipos `frontend/public/stitch` deixaram o artefato público; screenshots documentais foram movidos para `docs/assets`, o cache Workbox foi versionado e o upgrade remove caches legados contendo protótipos ou scripts de styling executáveis remotos.
 
 ## File List
 
@@ -351,6 +354,16 @@ Codex / GPT-5
 - `frontend/src/features/sharing/SharingPanel.tsx`
 - `frontend/src/features/sharing/SharingPanel.test.tsx`
 - `database/schema.sql` (removido; substituído por migrações versionadas)
+
+- `frontend/vite.config.ts`
+- `frontend/vite.config.js`
+- `frontend/public/pwa-cache-migration-v2.js`
+- `frontend/scripts/verify-pwa-assets.mjs`
+- `frontend/public/stitch/` (removido; screenshots documentais preservados fora de `public`)
+- `docs/assets/main-dashboard.png`
+- `docs/assets/transactions-screen.png`
+- `docs/assets/goals-screen.png`
+- `docs/assets/imports-sharing.png`
 
 ## QA Results
 

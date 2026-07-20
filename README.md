@@ -2,7 +2,7 @@
 
 Poupa+ is a personal finance MVP focused on offline-first usage, API synchronization, and simple organization of goals, transactions, categories, and household groups.
 
-![Dashboard](./frontend/public/stitch/main-dashboard.png)
+![Dashboard](./docs/assets/main-dashboard.png)
 
 ## About the project
 
@@ -113,19 +113,19 @@ dotnet build PoupaPlus.Api\PoupaPlus.Api.csproj
 
 ### Dashboard
 
-![Main dashboard](./frontend/public/stitch/main-dashboard.png)
+![Main dashboard](./docs/assets/main-dashboard.png)
 
 ### Transactions
 
-![Transactions screen](./frontend/public/stitch/transactions-screen-latest.png)
+![Transactions screen](./docs/assets/transactions-screen.png)
 
 ### Goals
 
-![Goals screen](./frontend/public/stitch/goals-screen-latest.png)
+![Goals screen](./docs/assets/goals-screen.png)
 
 ### Sharing and household groups
 
-![Sharing screen](./frontend/public/stitch/imports-sharing.png)
+![Sharing screen](./docs/assets/imports-sharing.png)
 
 ## Repository structure
 
