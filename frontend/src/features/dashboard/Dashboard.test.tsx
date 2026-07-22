@@ -417,33 +417,38 @@ describe('Dashboard', () => {
       </Dashboard>,
     )
 
+    expect(screen.getByText('Compra 25')).toBeInTheDocument()
+    expect(screen.getByText('Compra 18')).toBeInTheDocument()
+    expect(screen.queryByText('Compra 17')).not.toBeInTheDocument()
+    expect(screen.queryByText('Compra 1')).not.toBeInTheDocument()
+
     fireEvent.click(screen.getByRole('tab', { name: /transa/i }))
 
     expect(screen.getAllByText(/p.gina 1 de 3/i).length).toBeGreaterThan(0)
-    expect(screen.getByText('Compra 1')).toBeInTheDocument()
+    expect(screen.getByText('Compra 25')).toBeInTheDocument()
     expect(screen.getByText('Mostrando 1 de 10 de 25 registros totais')).toBeInTheDocument()
-    expect(screen.queryByText('Compra 25')).not.toBeInTheDocument()
+    expect(screen.queryByText('Compra 1')).not.toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('button', { name: /pr.xima/i }))
 
     expect(screen.getAllByText(/p.gina 2 de 3/i).length).toBeGreaterThan(0)
-    expect(screen.getByText('Compra 11')).toBeInTheDocument()
+    expect(screen.getByText('Compra 15')).toBeInTheDocument()
     expect(screen.getByText('Mostrando 11 de 20 de 25 registros totais')).toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('button', { name: /pr.xima/i }))
 
     expect(screen.getAllByText(/p.gina 3 de 3/i).length).toBeGreaterThan(0)
-    expect(screen.getByText('Compra 25')).toBeInTheDocument()
+    expect(screen.getByText('Compra 1')).toBeInTheDocument()
     expect(screen.getByText('Mostrando 21 de 25 de 25 registros totais')).toBeInTheDocument()
 
-    fireEvent.click(screen.getByRole('checkbox', { name: /selecionar compra 25/i }))
+    fireEvent.click(screen.getByRole('checkbox', { name: /selecionar compra 1$/i }))
     fireEvent.click(screen.getByRole('button', { name: /^excluir$/i }))
 
     expect(screen.getByRole('dialog', { name: /excluir transa/i })).toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('button', { name: /confirmar/i }))
 
-    expect(onDeleteTransactions).toHaveBeenCalledWith(['tx-25'])
+    expect(onDeleteTransactions).toHaveBeenCalledWith(['tx-1'])
   })
 
 

@@ -13,6 +13,7 @@ import type {
   TransactionKind,
   UserProfile,
 } from '../domain/types'
+import { sortTransactionsByRecency } from '../domain/transactions'
 import type { StatementImportCandidate } from '../features/imports/statementImport'
 
 const sessionKey = 'poupa-plus.activeUserId'
@@ -214,7 +215,7 @@ export async function getSnapshot(userId: string): Promise<FinanceSnapshot | nul
   const [household, categories, transactions, goals, budgets, predictableIncomes, syncQueue] = await Promise.all([
     db.households.where('ownerUserId').equals(userId).first(),
     db.categories.where('userId').equals(userId).toArray(),
-    db.transactions.where('userId').equals(userId).reverse().sortBy('occurredAt'),
+    db.transactions.where('userId').equals(userId).toArray(),
     db.goals.where('userId').equals(userId).toArray(),
     db.budgets.where('userId').equals(userId).toArray(),
     db.predictableIncomes.where('userId').equals(userId).toArray(),
@@ -229,7 +230,7 @@ export async function getSnapshot(userId: string): Promise<FinanceSnapshot | nul
     household,
     householdMembers,
     categories,
-    transactions: transactions.reverse(),
+    transactions: sortTransactionsByRecency(transactions),
     goals,
     budgets,
     predictableIncomes,

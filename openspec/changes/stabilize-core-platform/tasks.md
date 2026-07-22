@@ -50,7 +50,7 @@
 - [x] 5.3 Corrigir a projeção existente para usar rendas previsíveis e despesas fixas do período de referência, eliminando a soma de todo histórico.
 - [x] 5.4 Manter categoria em lançamentos de renda aplicáveis e alinhar formulário, API e cálculo de realizado dos orçamentos de renda.
 - [x] 5.5 Criar helper de data civil com relógio injetável e substituir defaults baseados em `toISOString()` ou data capturada no carregamento do módulo.
-- [ ] 5.6 Corrigir ordenação/double reverse para que listas recentes usem data decrescente e desempate estável.
+- [x] 5.6 Corrigir ordenação/double reverse para que listas recentes usem data decrescente e desempate estável.
 - [ ] 5.7 Corrigir feedback de CSV para manter erros visíveis e incluir direção/tipo na chave de duplicidade, com testes de renda e despesa iguais.
 - [ ] 5.8 Completar manutenção de categorias já prevista, incluindo update/delete e regra referencial explícita para categorias em uso.
 - [ ] 5.9 Remover ou renomear controles que prometem automação inexistente, sem implementar uma nova automação nesta mudança.

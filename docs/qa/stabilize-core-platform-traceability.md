@@ -50,7 +50,7 @@ Priority definition:
 | Stable existing projection | P1 | Passed: xUnit/Vitest domain, application and Dashboard regressions scope fixed expenses to the selected civil reference month; HTTP contracts require `year`/`month` and repositories receive the bounded period (tasks 1.4, 5.3). |
 | Income budget categorization | P1 | Passed: creation/edit forms preserve optional income category; sync payload, application and HTTPS/PostgreSQL E2E retain it; Dashboard component counts only matching income once within the selected month (tasks 1.4, 5.4). |
 | Local civil date correctness | P1 | Passed: shared civil clock helper, characterization and component regressions preserve the Manaus day after 20:00, refresh transaction defaults across midnight and select the local dashboard month at a UTC boundary (tasks 1.6, 5.5). |
-| Deterministic recent ordering | P2 | Dexie/component test: newest first with stable tie-breaker and dashboard visible limit (tasks 1.6, 5.6). |
+| Deterministic recent ordering | P2 | Passed: shared immutable ordering uses occurrence date descending, creation timestamp descending and ID ascending; Dexie and dashboard regressions prove newest-first snapshot, stable ties, visible limit and pagination (tasks 1.6, 5.6). |
 | Actionable and accurate CSV import | P1 | Vitest/component: invalid-file error remains visible; equal income/expense are distinct (tasks 1.6, 5.7). |
 | Consistent category lifecycle | P1 | Unit/integration/component: one defaults source and explicit delete-in-use rule (tasks 1.4, 3.6, 5.8). |
 

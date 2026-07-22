@@ -52,6 +52,7 @@ import {
   summarizeExpensesByDayAndCategory,
   summarizeMonth,
 } from '../../domain/finance'
+import { sortTransactionsByRecency } from '../../domain/transactions'
 import type { FinanceSnapshot, SyncQueueItem, Transaction, TransactionKind } from '../../domain/types'
 import { currentCivilMonth, systemClock, type Clock } from '../../time/clock'
 import { TransactionForm } from '../transactions/TransactionForm'
@@ -140,7 +141,7 @@ export function Dashboard({
   const [goalModalState, setGoalModalState] = useState<{ mode: 'create' } | { mode: 'edit'; goal: FinanceSnapshot['goals'][number] } | null>(null)
   const [budgetModalState, setBudgetModalState] = useState<{ mode: 'create' } | { mode: 'edit'; budget: FinanceSnapshot['budgets'][number] } | null>(null)
   const filteredTransactions = useMemo(
-    () => snapshot.transactions.filter((transaction) => {
+    () => sortTransactionsByRecency(snapshot.transactions.filter((transaction) => {
       const matchesMonth = transaction.occurredAt.startsWith(month)
       const matchesKind =
         kindFilter === 'all'
@@ -149,7 +150,7 @@ export function Dashboard({
         || (kindFilter === 'expenses' && isExpenseKind(transaction.kind))
       const matchesCategory = categoryFilter === 'all' || transaction.categoryId === categoryFilter
       return matchesMonth && matchesKind && matchesCategory
-    }),
+    })),
     [categoryFilter, kindFilter, month, snapshot.transactions],
   )
   const summary = useMemo(() => summarizeMonth(filteredTransactions, month), [filteredTransactions, month])

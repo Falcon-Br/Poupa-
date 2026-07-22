@@ -84,16 +84,25 @@ describe('front-end stabilization characterization', () => {
     expect(toCivilDate(lateEveningInManaus, 'America/Manaus')).toBe('2026-07-15')
   })
 
-  it('currently returns oldest transactions first after the double reverse in getSnapshot', async () => {
+  it('returns recent transactions first with deterministic tie-breakers in getSnapshot', async () => {
     await db.users.add(user)
     await db.transactions.bulkAdd([
       transaction({ id: 'newest', occurredAt: '2026-06-20', createdAt: '2026-06-20T12:00:00.000Z' }),
+      transaction({ id: 'tie-b', occurredAt: '2026-06-15', createdAt: '2026-06-15T12:00:00.000Z' }),
+      transaction({ id: 'created-later', occurredAt: '2026-06-15', createdAt: '2026-06-15T13:00:00.000Z' }),
+      transaction({ id: 'tie-a', occurredAt: '2026-06-15', createdAt: '2026-06-15T12:00:00.000Z' }),
       transaction({ id: 'oldest', occurredAt: '2026-06-01', createdAt: '2026-06-01T12:00:00.000Z' }),
     ])
 
     const snapshot = await getSnapshot(user.id)
 
-    expect(snapshot?.transactions.map((item) => item.id)).toEqual(['oldest', 'newest'])
+    expect(snapshot?.transactions.map((item) => item.id)).toEqual([
+      'newest',
+      'created-later',
+      'tie-a',
+      'tie-b',
+      'oldest',
+    ])
   })
 
   it('currently treats equal income and expense rows as duplicates because kind is absent from the key', () => {
