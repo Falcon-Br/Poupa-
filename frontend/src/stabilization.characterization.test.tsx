@@ -7,6 +7,7 @@ import { syncPendingItems } from './data/syncEngine'
 import type { Category, SyncQueueItem, Transaction, UserProfile } from './domain/types'
 import { StatementImportPanel } from './features/imports/StatementImportPanel'
 import { buildImportCandidates, parseStatementCsv } from './features/imports/statementImport'
+import { toCivilDate } from './time/clock'
 
 const user: UserProfile = {
   id: 'user-1',
@@ -76,10 +77,11 @@ describe('front-end stabilization characterization', () => {
     expect(result).toEqual({ synced: 1, failed: 1 })
   })
 
-  it('characterizes the UTC conversion that advances a Manaus civil date after 20:00', () => {
+  it('keeps the Manaus civil date when UTC has already advanced after 20:00', () => {
     const lateEveningInManaus = new Date('2026-07-15T23:30:00-04:00')
 
     expect(lateEveningInManaus.toISOString().slice(0, 10)).toBe('2026-07-16')
+    expect(toCivilDate(lateEveningInManaus, 'America/Manaus')).toBe('2026-07-15')
   })
 
   it('currently returns oldest transactions first after the double reverse in getSnapshot', async () => {

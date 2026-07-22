@@ -53,6 +53,7 @@ import {
   summarizeMonth,
 } from '../../domain/finance'
 import type { FinanceSnapshot, SyncQueueItem, Transaction, TransactionKind } from '../../domain/types'
+import { currentCivilMonth, systemClock, type Clock } from '../../time/clock'
 import { TransactionForm } from '../transactions/TransactionForm'
 
 export interface DashboardSyncStatus {
@@ -61,6 +62,7 @@ export interface DashboardSyncStatus {
 }
 
 interface DashboardProps {
+  clock?: Clock
   snapshot: FinanceSnapshot
   isOnline: boolean
   syncStatus?: DashboardSyncStatus
@@ -88,7 +90,6 @@ type DashboardTab = 'dashboard' | 'transactions' | 'budgets' | 'goals' | 'sharin
 
 const currency = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' })
 const transactionDescriptionMaxLength = 68
-const currentMonth = () => new Date().toISOString().slice(0, 7)
 type TabItem = { id: DashboardTab; label: string; icon: typeof Gauge }
 const tabItems: TabItem[] = [
   { id: 'dashboard', label: 'Dashboard', icon: Gauge },
@@ -101,6 +102,7 @@ const tabItems: TabItem[] = [
 ]
 
 export function Dashboard({
+  clock = systemClock,
   snapshot,
   isOnline,
   syncStatus = { state: 'idle', message: 'Sync pronto' },
@@ -123,7 +125,7 @@ export function Dashboard({
 }: DashboardProps) {
   const [chartMode, setChartMode] = useState<ChartMode>('pie')
   const [activeTab, setActiveTab] = useState<DashboardTab>('dashboard')
-  const [month, setMonth] = useState(currentMonth())
+  const [month, setMonth] = useState(() => currentCivilMonth(clock))
   const [kindFilter, setKindFilter] = useState<KindFilter>('all')
   const [categoryFilter, setCategoryFilter] = useState('all')
   const [isTransactionModalOpen, setIsTransactionModalOpen] = useState(false)
@@ -331,6 +333,7 @@ export function Dashboard({
               <FilterPanel
                 categories={snapshot.categories}
                 categoryFilter={categoryFilter}
+                getDefaultMonth={() => currentCivilMonth(clock)}
                 kindFilter={kindFilter}
                 month={month}
                 onCategoryFilterChange={setCategoryFilter}
@@ -404,6 +407,7 @@ export function Dashboard({
               <FilterPanel
                 categories={snapshot.categories}
                 categoryFilter={categoryFilter}
+                getDefaultMonth={() => currentCivilMonth(clock)}
                 kindFilter={kindFilter}
                 month={month}
                 onCategoryFilterChange={setCategoryFilter}
@@ -751,6 +755,7 @@ export function Dashboard({
             <div className="transaction-modal-body">
               <TransactionForm
                 categories={snapshot.categories}
+                clock={clock}
                 initialTransaction={transactionToEdit}
                 onSaved={() => setTransactionToEdit(null)}
                 onSubmit={(input) => onUpdateTransaction(transactionToEdit.id, input)}
@@ -791,6 +796,7 @@ export function Dashboard({
 function FilterPanel({
   categories,
   categoryFilter,
+  getDefaultMonth,
   kindFilter,
   month,
   onCategoryFilterChange,
@@ -799,6 +805,7 @@ function FilterPanel({
 }: {
   categories: FinanceSnapshot['categories']
   categoryFilter: string
+  getDefaultMonth: () => string
   kindFilter: KindFilter
   month: string
   onCategoryFilterChange: (value: string) => void
@@ -821,7 +828,7 @@ function FilterPanel({
 
   return (
     <section className="panel filter-panel" aria-label="Filtros gerais">
-      <CalendarMonthPicker label="Mês" value={month} onChange={(value) => onMonthChange(value || currentMonth())} />
+      <CalendarMonthPicker label="Mês" value={month} onChange={(value) => onMonthChange(value || getDefaultMonth())} />
       <SelectPicker
         label="Tipo"
         value={kindFilter}

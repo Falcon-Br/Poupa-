@@ -52,6 +52,31 @@ describe('TransactionForm', () => {
     })
   })
 
+  it('uses the injected civil clock and refreshes the default date after midnight', async () => {
+    const user = userEvent.setup()
+    const onSubmit = vi.fn().mockResolvedValue(undefined)
+    let instant = new Date('2026-07-16T03:30:00.000Z')
+    const clock = {
+      now: () => instant,
+      timeZone: 'America/Manaus',
+    }
+
+    render(<TransactionForm categories={categories} clock={clock} onSubmit={onSubmit} />)
+
+    const expenseForm = screen.getByRole('heading', { name: 'Gastos' }).closest('form') as HTMLFormElement
+    expect(within(expenseForm).getByRole('button', { name: '15/07/2026' })).toBeInTheDocument()
+
+    await user.type(within(expenseForm).getByLabelText('Descrição do gasto'), 'Mercado')
+    await user.type(within(expenseForm).getByLabelText('Valor'), '1000')
+    instant = new Date('2026-07-16T04:05:00.000Z')
+    await user.click(within(expenseForm).getByRole('button', { name: /adicionar gasto/i }))
+
+    await waitFor(() => {
+      expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ occurredAt: '2026-07-15' }))
+      expect(within(expenseForm).getByRole('button', { name: '16/07/2026' })).toBeInTheDocument()
+    })
+  })
+
   it('submits fixed and variable income kinds with their applicable category', async () => {
     const user = userEvent.setup()
     const onSubmit = vi.fn().mockResolvedValue(undefined)

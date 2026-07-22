@@ -5,9 +5,11 @@ import { SelectPicker, type SelectPickerOption } from '../../components/SelectPi
 import type { TransactionInput } from '../../data/db'
 import { formatCurrencyInput, maskCurrencyInput, parseCurrencyInput, validateTransactionInput } from '../../data/db'
 import type { Category, Transaction, TransactionKind } from '../../domain/types'
+import { currentCivilDate, systemClock, type Clock } from '../../time/clock'
 
 interface TransactionFormProps {
   categories: Category[]
+  clock?: Clock
   onSubmit: (input: TransactionInput) => Promise<void>
   initialTransaction?: Transaction
   onSaved?: () => void
@@ -16,33 +18,32 @@ interface TransactionFormProps {
 
 interface TransactionCardProps {
   categories: Category[]
+  clock: Clock
   mode: 'expense' | 'income'
   onSaved?: () => void
   onSubmit: (input: TransactionInput) => Promise<void>
 }
 
-const today = new Date().toISOString().slice(0, 10)
-
-export function TransactionForm({ categories, initialTransaction, onSaved, onSubmit, variant = 'split' }: TransactionFormProps) {
+export function TransactionForm({ categories, clock = systemClock, initialTransaction, onSaved, onSubmit, variant = 'split' }: TransactionFormProps) {
   if (variant === 'modal') {
-    return <UnifiedTransactionForm categories={categories} initialTransaction={initialTransaction} onSaved={onSaved} onSubmit={onSubmit} />
+    return <UnifiedTransactionForm categories={categories} clock={clock} initialTransaction={initialTransaction} onSaved={onSaved} onSubmit={onSubmit} />
   }
 
   return (
     <div className="transaction-split" aria-label="Novos lançamentos">
-      <TransactionCard categories={categories} mode="expense" onSaved={onSaved} onSubmit={onSubmit} />
-      <TransactionCard categories={categories} mode="income" onSaved={onSaved} onSubmit={onSubmit} />
+      <TransactionCard categories={categories} clock={clock} mode="expense" onSaved={onSaved} onSubmit={onSubmit} />
+      <TransactionCard categories={categories} clock={clock} mode="income" onSaved={onSaved} onSubmit={onSubmit} />
     </div>
   )
 }
 
-function TransactionCard({ categories, mode, onSaved, onSubmit }: TransactionCardProps) {
+function TransactionCard({ categories, clock, mode, onSaved, onSubmit }: TransactionCardProps) {
   const [kind, setKind] = useState<TransactionKind>(mode === 'income' ? 'fixed_income' : 'variable_expense')
   const [description, setDescription] = useState('')
   const [details, setDetails] = useState('')
   const [amount, setAmount] = useState('')
   const [categoryId, setCategoryId] = useState('')
-  const [occurredAt, setOccurredAt] = useState(today)
+  const [occurredAt, setOccurredAt] = useState(() => currentCivilDate(clock))
   const [error, setError] = useState<string | null>(null)
   const [isSaving, setIsSaving] = useState(false)
   const isIncome = mode === 'income'
@@ -82,7 +83,7 @@ function TransactionCard({ categories, mode, onSaved, onSubmit }: TransactionCar
       setAmount('')
       setCategoryId('')
       setKind(mode === 'income' ? 'fixed_income' : 'variable_expense')
-      setOccurredAt(today)
+      setOccurredAt(currentCivilDate(clock))
       onSaved?.()
     } catch {
       setError('Não foi possível salvar agora. Tente novamente.')
@@ -152,6 +153,7 @@ function TransactionCard({ categories, mode, onSaved, onSubmit }: TransactionCar
 
 function UnifiedTransactionForm({
   categories,
+  clock,
   initialTransaction,
   onSaved,
   onSubmit,
@@ -161,7 +163,7 @@ function UnifiedTransactionForm({
   const [details, setDetails] = useState(initialTransaction?.details ?? '')
   const [amount, setAmount] = useState(initialTransaction ? formatCurrencyInput(initialTransaction.amount) : '')
   const [categoryId, setCategoryId] = useState(initialTransaction?.categoryId ?? '')
-  const [occurredAt, setOccurredAt] = useState(initialTransaction?.occurredAt ?? today)
+  const [occurredAt, setOccurredAt] = useState(() => initialTransaction?.occurredAt ?? currentCivilDate(clock))
   const [error, setError] = useState<string | null>(null)
   const [isSaving, setIsSaving] = useState(false)
   const isIncome = kind === 'income' || kind === 'fixed_income' || kind === 'variable_income'
@@ -197,7 +199,7 @@ function UnifiedTransactionForm({
         setDetails('')
         setAmount('')
         setCategoryId('')
-        setOccurredAt(today)
+        setOccurredAt(currentCivilDate(clock))
       }
       onSaved?.()
     } catch {

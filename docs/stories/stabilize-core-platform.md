@@ -155,6 +155,7 @@ O produto permanece um monólito implantável. O back-end será organizado em AP
 | 2026-07-22 | 1.11 | Insights corrigidos para comparar os conjuntos completos do mês civil atual e anterior, incluindo a virada de ano. | Dex (`@dev`) |
 | 2026-07-22 | 1.12 | Projeção corrigida para usar rendas previsíveis e despesas fixas somente do período civil de referência selecionado. | Dex (`@dev`) |
 | 2026-07-22 | 1.13 | Categorias de renda preservadas da criação/edição ao sync e PostgreSQL; realizado do orçamento de renda alinhado por categoria, tipo e mês. | Dex (`@dev`) |
+| 2026-07-22 | 1.14 | Datas civis centralizadas em relógio injetável; defaults do formulário e mês do dashboard corrigidos para timezone local e virada de meia-noite. | Dex (`@dev`) |
 
 ## Dev Agent Record
 
@@ -167,7 +168,7 @@ Codex / GPT-5
 - `dotnet build backend/PoupaPlus.slnx -m:1 -v:minimal`: aprovado; permanece o aviso NU1903 registrado para a tarefa 8.7.
 - `dotnet test backend/PoupaPlus.Tests.Integration/PoupaPlus.Tests.Integration.csproj`: 66 testes aprovados com PostgreSQL 17 descartável, incluindo o E2E HTTPS de round trip dos quatro tipos financeiros, `details` e categorias aplicáveis de renda em create, update via sync, read e import.
 - `dotnet test backend/PoupaPlus.Tests/PoupaPlus.Tests.csproj` e arquitetura: 65 testes unitários/API e 5 testes de arquitetura aprovados.
-- Gates front-end aprovados: lint, typecheck, 63 testes Vitest e build Vite; permanece o warning de chunk de 860,77 kB para otimização posterior.
+- Gates front-end aprovados: lint, typecheck, 67 testes Vitest e build Vite; permanece o warning de chunk de 861,34 kB para otimização posterior.
 - Regressões encontradas e corrigidas: reader aberto no rollback de reset, ordem da constraint no backfill e empacotamento do fixture anonimizado.
 - Gate PWA aprovado no build: precache reduzido de 32 para 8 entradas; verificação do bundle e simulação de upgrade confirmam exclusão/purga de `stitch` e Tailwind remoto, preservando caches seguros.
 - CodeRabbit indisponível porque o serviço WSL configurado retornou `E_ACCESSDENIED`; o pre-commit aplicou degradação graciosa para revisão manual e gates locais completos.
@@ -193,6 +194,7 @@ Codex / GPT-5
 - Insights financeiros recebem o snapshot completo do usuário ativo, em vez do subconjunto filtrado da tela, e comparam mês atual/anterior por calendário civil `YYYY-MM`, incluindo a virada dezembro→janeiro sem conversão por `Date`/UTC.
 - A projeção usa todas as rendas previsíveis e somente despesas fixas do mês civil selecionado; UI, endpoints v1/legado, use case e domínio compartilham `year`/`month`, com consulta user-scoped limitada no repository e regressões de componente/aplicação/domínio.
 - Formulários de criação e edição permitem categoria opcional também para rendas fixas/variáveis; a associação atravessa IndexedDB, sync, API, use case e PostgreSQL, e o orçamento soma uma única vez apenas rendas da categoria e do mês selecionados, sem misturar despesas.
+- Datas civis usam um relógio front-end injetável e o calendário local do usuário; o formulário recalcula o default após salvar e cruzar meia-noite, enquanto o dashboard seleciona o mês local mesmo quando a data UTC já avançou.
 - As rotas `/api/auth/local` e `/api/users`, seus use cases e operações de repositório foram removidos; convites familiares usam nome/email e nunca associam uma conta por UUID informado pelo cliente.
 - Protótipos `frontend/public/stitch` deixaram o artefato público; screenshots documentais foram movidos para `docs/assets`, o cache Workbox foi versionado e o upgrade remove caches legados contendo protótipos ou scripts de styling executáveis remotos.
 
@@ -222,6 +224,8 @@ Codex / GPT-5
 - `frontend/package.json`
 - `frontend/package-lock.json`
 - `frontend/src/stabilization.characterization.test.tsx`
+- `frontend/src/time/clock.ts`
+- `frontend/src/time/clock.test.ts`
 - `frontend/src/domain/stabilization.characterization.test.ts`
 - `frontend/src/domain/finance.ts`
 - `frontend/src/domain/finance.test.ts`

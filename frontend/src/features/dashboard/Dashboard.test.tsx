@@ -58,6 +58,53 @@ describe('Dashboard', () => {
     expect(monthSummary.getAllByText('R$ 0,00')).toHaveLength(3)
   })
 
+  it('selects the local civil month from an injected clock at a UTC month boundary', () => {
+    const clock = {
+      now: () => new Date('2027-02-01T03:30:00.000Z'),
+      timeZone: 'America/Manaus',
+    }
+    const snapshot: FinanceSnapshot = {
+      ...emptySnapshot,
+      transactions: [
+        {
+          id: 'late-january-income',
+          userId: 'user-1',
+          kind: 'fixed_income',
+          description: 'Salário',
+          amount: 100,
+          occurredAt: '2027-01-31',
+          createdAt: '2027-02-01T03:30:00.000Z',
+        },
+      ],
+    }
+
+    render(
+      <Dashboard
+        clock={clock}
+        snapshot={snapshot}
+        isOnline
+        onAddBudget={vi.fn().mockResolvedValue(undefined)}
+        onAddGoal={vi.fn().mockResolvedValue(undefined)}
+        onDeleteBudget={vi.fn().mockResolvedValue(undefined)}
+        onDeleteGoal={vi.fn().mockResolvedValue(undefined)}
+        onDeleteTransactions={vi.fn().mockResolvedValue(undefined)}
+        onLogout={vi.fn()}
+        onUpdateBudget={vi.fn().mockResolvedValue(undefined)}
+        onUpdateGoal={vi.fn().mockResolvedValue(undefined)}
+        categoryTools={<section>Categorias</section>}
+        planningTools={<div>Planejamento rapido</div>}
+        importTools={<section>Importacao</section>}
+        sharingTools={<section>Compartilhamento</section>}
+      >
+        <button type="button">Novo lancamento</button>
+      </Dashboard>,
+    )
+
+    expect(screen.getByRole('button', { name: /janeiro de 2027/i })).toBeInTheDocument()
+    const incomeCard = within(screen.getByLabelText('Resumo do mes')).getByText('Ganhos').closest('article')
+    expect(within(incomeCard as HTMLElement).getByText('R$ 100,00')).toBeInTheDocument()
+  })
+
   it('keeps budget in its own tab and planning tools under settings', () => {
     render(
       <Dashboard
