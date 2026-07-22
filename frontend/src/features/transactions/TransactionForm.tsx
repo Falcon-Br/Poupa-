@@ -62,7 +62,7 @@ function TransactionCard({ categories, mode, onSaved, onSubmit }: TransactionCar
       description,
       details,
       amount: parseCurrencyInput(amount),
-      categoryId: isIncome ? undefined : categoryId,
+      categoryId: categoryId || undefined,
       occurredAt,
     }
     const validation = validateTransactionInput(input)
@@ -136,7 +136,7 @@ function TransactionCard({ categories, mode, onSaved, onSubmit }: TransactionCar
       </label>
 
       <div className="form-row transaction-detail-row">
-        {!isIncome ? <SelectPicker label="Categoria" value={categoryId} options={categoryOptions} onChange={setCategoryId} /> : null}
+        <SelectPicker label="Categoria" value={categoryId} options={categoryOptions} onChange={setCategoryId} />
         <CalendarDatePicker label="Data" value={occurredAt} onChange={setOccurredAt} />
       </div>
 
@@ -176,7 +176,7 @@ function UnifiedTransactionForm({
       description,
       details,
       amount: parseCurrencyInput(amount),
-      categoryId: isIncome ? undefined : categoryId,
+      categoryId: categoryId || undefined,
       occurredAt,
     }
     const validation = validateTransactionInput(input)
@@ -249,7 +249,7 @@ function UnifiedTransactionForm({
       </label>
 
       <div className="form-row transaction-detail-row">
-        {!isIncome ? <SelectPicker label="Categoria" value={categoryId} options={categoryOptions} onChange={setCategoryId} /> : null}
+        <SelectPicker label="Categoria" value={categoryId} options={categoryOptions} onChange={setCategoryId} />
         <CalendarDatePicker label="Data" value={occurredAt} onChange={setOccurredAt} placement="top" />
       </div>
 

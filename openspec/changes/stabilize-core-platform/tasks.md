@@ -48,7 +48,7 @@
 - [x] 5.1 Atualizar domínio, DTOs, mappings e repositories para round trip dos quatro tipos financeiros e de `details`, incluindo create/update/read/import/sync.
 - [x] 5.2 Corrigir insights para consultar e comparar conjuntos completos do mês atual e anterior com timezone/calendário definidos.
 - [x] 5.3 Corrigir a projeção existente para usar rendas previsíveis e despesas fixas do período de referência, eliminando a soma de todo histórico.
-- [ ] 5.4 Manter categoria em lançamentos de renda aplicáveis e alinhar formulário, API e cálculo de realizado dos orçamentos de renda.
+- [x] 5.4 Manter categoria em lançamentos de renda aplicáveis e alinhar formulário, API e cálculo de realizado dos orçamentos de renda.
 - [ ] 5.5 Criar helper de data civil com relógio injetável e substituir defaults baseados em `toISOString()` ou data capturada no carregamento do módulo.
 - [ ] 5.6 Corrigir ordenação/double reverse para que listas recentes usem data decrescente e desempate estável.
 - [ ] 5.7 Corrigir feedback de CSV para manter erros visíveis e incluir direção/tipo na chave de duplicidade, com testes de renda e despesa iguais.

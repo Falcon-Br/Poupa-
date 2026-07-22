@@ -247,6 +247,91 @@ describe('Dashboard', () => {
     }))
   })
 
+  it('counts categorized income exactly once in the matching income budget', () => {
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date('2026-07-22T12:00:00.000Z'))
+    const month = '2026-07'
+    const snapshot: FinanceSnapshot = {
+      ...emptySnapshot,
+      budgets: [
+        {
+          id: 'budget-income',
+          userId: 'user-1',
+          categoryId: 'food',
+          name: 'Receitas principais',
+          color: '#f97316',
+          budgetKind: 'income',
+          monthlyAmount: 500,
+          limitAmount: 500,
+          allocationMode: 'fixed',
+          allocationValue: 500,
+          preset: 'custom',
+          isAutomatic: false,
+          period: 'monthly',
+          createdAt: month + '-01T00:00:00.000Z',
+        },
+      ],
+      transactions: [
+        {
+          id: 'income-current',
+          userId: 'user-1',
+          kind: 'fixed_income',
+          description: 'Salário',
+          amount: 120,
+          categoryId: 'food',
+          occurredAt: month + '-05',
+          createdAt: month + '-05T12:00:00.000Z',
+        },
+        {
+          id: 'expense-current',
+          userId: 'user-1',
+          kind: 'variable_expense',
+          description: 'Compra',
+          amount: 80,
+          categoryId: 'food',
+          occurredAt: month + '-06',
+          createdAt: month + '-06T12:00:00.000Z',
+        },
+        {
+          id: 'income-previous',
+          userId: 'user-1',
+          kind: 'variable_income',
+          description: 'Renda anterior',
+          amount: 900,
+          categoryId: 'food',
+          occurredAt: '2020-01-05',
+          createdAt: '2020-01-05T12:00:00.000Z',
+        },
+      ],
+    }
+
+    render(
+      <Dashboard
+        snapshot={snapshot}
+        isOnline
+        onAddBudget={vi.fn().mockResolvedValue(undefined)}
+        onAddGoal={vi.fn().mockResolvedValue(undefined)}
+        onDeleteBudget={vi.fn().mockResolvedValue(undefined)}
+        onDeleteGoal={vi.fn().mockResolvedValue(undefined)}
+        onDeleteTransactions={vi.fn().mockResolvedValue(undefined)}
+        onLogout={vi.fn()}
+        onUpdateBudget={vi.fn().mockResolvedValue(undefined)}
+        onUpdateGoal={vi.fn().mockResolvedValue(undefined)}
+        categoryTools={<section>Categorias</section>}
+        planningTools={<div>Planejamento rapido</div>}
+        importTools={<section>Importacao</section>}
+        sharingTools={<section>Compartilhamento</section>}
+      >
+        <button type="button">Novo lancamento</button>
+      </Dashboard>,
+    )
+
+    fireEvent.click(screen.getByRole('tab', { name: /orçamento/i }))
+
+    const summary = within(screen.getByLabelText('Resumo dos orçamentos'))
+    expect(summary.getByText('R$ 120,00 realizado no mês')).toBeInTheDocument()
+  })
+
   it('paginates transactions and confirms bulk deletion', async () => {
     const onDeleteTransactions = vi.fn().mockResolvedValue(undefined)
     const currentMonth = new Date().toISOString().slice(0, 7)

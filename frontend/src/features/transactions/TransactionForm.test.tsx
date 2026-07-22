@@ -1,7 +1,7 @@
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import type { Category } from '../../domain/types'
+import type { Category, Transaction } from '../../domain/types'
 import { TransactionForm } from './TransactionForm'
 
 const categories: Category[] = [
@@ -52,7 +52,7 @@ describe('TransactionForm', () => {
     })
   })
 
-  it('submits fixed and variable income kinds', async () => {
+  it('submits fixed and variable income kinds with their applicable category', async () => {
     const user = userEvent.setup()
     const onSubmit = vi.fn().mockResolvedValue(undefined)
 
@@ -61,6 +61,8 @@ describe('TransactionForm', () => {
     const incomeForm = screen.getByRole('heading', { name: 'Ganhos' }).closest('form') as HTMLFormElement
     await user.type(within(incomeForm).getByLabelText('Descrição do ganho'), 'Salario')
     await user.type(within(incomeForm).getByLabelText('Valor'), '500000')
+    await user.click(within(incomeForm).getByRole('button', { name: /sem categoria/i }))
+    await user.click(screen.getByRole('option', { name: 'Casa' }))
     await user.click(within(incomeForm).getByRole('button', { name: /adicionar ganho/i }))
 
     await waitFor(() => {
@@ -68,11 +70,14 @@ describe('TransactionForm', () => {
         kind: 'fixed_income',
         description: 'Salario',
         amount: 5000,
+        categoryId: 'home',
       }))
     })
 
     await user.type(within(incomeForm).getByLabelText('Descrição do ganho'), 'Freela')
     await user.type(within(incomeForm).getByLabelText('Valor'), '70000')
+    await user.click(within(incomeForm).getByRole('button', { name: /sem categoria/i }))
+    await user.click(screen.getByRole('option', { name: 'Casa' }))
     await user.click(within(incomeForm).getByRole('button', { name: 'Variável' }))
     await user.click(within(incomeForm).getByRole('button', { name: /adicionar ganho/i }))
 
@@ -81,6 +86,42 @@ describe('TransactionForm', () => {
         kind: 'variable_income',
         description: 'Freela',
         amount: 700,
+        categoryId: 'home',
+      }))
+    })
+  })
+
+  it('preserves the category when editing an income transaction', async () => {
+    const user = userEvent.setup()
+    const onSubmit = vi.fn().mockResolvedValue(undefined)
+    const income: Transaction = {
+      id: 'income-1',
+      userId: 'user-1',
+      kind: 'fixed_income',
+      description: 'Salário',
+      amount: 5000,
+      categoryId: 'home',
+      occurredAt: '2026-07-22',
+      createdAt: '2026-07-22T12:00:00.000Z',
+    }
+
+    render(
+      <TransactionForm
+        categories={categories}
+        initialTransaction={income}
+        onSubmit={onSubmit}
+        variant="modal"
+      />,
+    )
+
+    expect(screen.getByRole('button', { name: 'Casa' })).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: /salvar alterações/i }))
+
+    await waitFor(() => {
+      expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({
+        kind: 'fixed_income',
+        categoryId: 'home',
       }))
     })
   })

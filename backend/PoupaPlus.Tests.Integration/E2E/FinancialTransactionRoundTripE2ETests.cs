@@ -24,7 +24,7 @@ public sealed class FinancialTransactionRoundTripE2ETests(PostgresFixture databa
     }
 
     [Fact]
-    public async Task Transactions_PreserveFourKindsAndDetailsAcrossCreateUpdateReadImportAndSync()
+    public async Task Transactions_PreserveFourKindsDetailsAndIncomeCategoriesAcrossCreateUpdateReadImportAndSync()
     {
         await database.ResetAsync();
         var userId = Guid.NewGuid();
@@ -32,7 +32,25 @@ public sealed class FinancialTransactionRoundTripE2ETests(PostgresFixture databa
             _client,
             userId,
             "financial-round-trip@example.test");
+        var incomeCategoryId = Guid.NewGuid();
+        using (var categoryRequest = session.CreateRequest(
+            HttpMethod.Post,
+            "/api/v1/categories",
+            JsonContent.Create(new
+            {
+                id = incomeCategoryId,
+                name = "Receitas",
+                color = "#176b5b",
+                householdId = (Guid?)null
+            }),
+            includeAntiforgery: true))
+        using (var categoryResponse = await _client.SendAsync(categoryRequest))
+        {
+            Assert.Equal(HttpStatusCode.Created, categoryResponse.StatusCode);
+        }
+
         var expected = new Dictionary<Guid, (string Kind, string Details)>();
+        var incomeIds = new List<Guid>();
         var fixedIncomeId = Guid.Empty;
         var kinds = new[]
         {
@@ -46,7 +64,13 @@ public sealed class FinancialTransactionRoundTripE2ETests(PostgresFixture databa
         {
             var id = Guid.NewGuid();
             var details = "Details for " + kind;
+            var isIncome = kind.EndsWith("Income", StringComparison.Ordinal);
             expected[id] = (kind, details);
+            if (isIncome)
+            {
+                incomeIds.Add(id);
+            }
+
             if (kind == "FixedIncome")
             {
                 fixedIncomeId = id;
@@ -61,7 +85,7 @@ public sealed class FinancialTransactionRoundTripE2ETests(PostgresFixture databa
                     description = "Entry " + kind,
                     details,
                     amount = 125.50m,
-                    categoryId = (Guid?)null,
+                    categoryId = isIncome ? incomeCategoryId : (Guid?)null,
                     occurredAt = "2026-07-22"
                 }),
                 includeAntiforgery: true);
@@ -94,7 +118,7 @@ public sealed class FinancialTransactionRoundTripE2ETests(PostgresFixture databa
                             description = "Updated entry",
                             details = "Updated through sync",
                             amount = 250m,
-                            categoryId = (Guid?)null,
+                            categoryId = incomeCategoryId,
                             occurredAt = "2026-07-23"
                         }
                     }
@@ -150,5 +174,9 @@ public sealed class FinancialTransactionRoundTripE2ETests(PostgresFixture databa
             Assert.Equal(contract.Kind, items[id].GetProperty("kind").GetString());
             Assert.Equal(contract.Details, items[id].GetProperty("details").GetString());
         }
+
+        Assert.All(
+            incomeIds,
+            id => Assert.Equal(incomeCategoryId, items[id].GetProperty("categoryId").GetGuid()));
     }
 }

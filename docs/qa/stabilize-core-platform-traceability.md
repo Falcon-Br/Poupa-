@@ -48,7 +48,7 @@ Priority definition:
 | Complete transaction round trip | P0 | Server contract passed: HTTPS E2E preserves `details`, amount, date and type through create, update, read, import and push; empty-cache pull remains assigned to task 6.2 (tasks 1.4, 3.4, 5.1, 6.2). |
 | Correct month comparison | P1 | Passed: deterministic Vitest domain/component coverage supplies the complete active-user dataset and compares civil `YYYY-MM` periods, including the December-to-January rollover (tasks 1.4, 5.2). |
 | Stable existing projection | P1 | Passed: xUnit/Vitest domain, application and Dashboard regressions scope fixed expenses to the selected civil reference month; HTTP contracts require `year`/`month` and repositories receive the bounded period (tasks 1.4, 5.3). |
-| Income budget categorization | P1 | Component/domain/integration: categorized income contributes exactly once to matching budget (tasks 1.4, 5.4). |
+| Income budget categorization | P1 | Passed: creation/edit forms preserve optional income category; sync payload, application and HTTPS/PostgreSQL E2E retain it; Dashboard component counts only matching income once within the selected month (tasks 1.4, 5.4). |
 | Local civil date correctness | P1 | Vitest with fake clock/timezone: Manaus after 20:00 and midnight refresh (tasks 1.6, 5.5). |
 | Deterministic recent ordering | P2 | Dexie/component test: newest first with stable tie-breaker and dashboard visible limit (tasks 1.6, 5.6). |
 | Actionable and accurate CSV import | P1 | Vitest/component: invalid-file error remains visible; equal income/expense are distinct (tasks 1.6, 5.7). |

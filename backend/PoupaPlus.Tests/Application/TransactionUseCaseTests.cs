@@ -75,6 +75,27 @@ public sealed class TransactionUseCaseTests
     }
 
     [Fact]
+    public async Task CreateTransaction_PreservesApplicableIncomeCategory()
+    {
+        var repository = new TransactionRepositoryStub();
+        var owner = Guid.NewGuid();
+        var categoryId = Guid.NewGuid();
+        var useCase = new CreateTransaction(repository, new ClockStub(), new CurrentUserStub(owner));
+
+        var result = await useCase.ExecuteAsync(new CreateTransactionCommand(
+            null,
+            TransactionKind.FixedIncome,
+            "Salário",
+            5_000m,
+            categoryId,
+            new DateOnly(2026, 7, 1)));
+
+        Assert.True(result.IsSuccess);
+        Assert.Equal(categoryId, result.Value.CategoryId);
+        Assert.Equal(categoryId, repository.Saved.Single().CategoryId);
+    }
+
+    [Fact]
     public async Task ImportStatement_UsesTheAuthenticatedOwnerAndOneBulkBoundary()
     {
         var repository = new TransactionRepositoryStub();
