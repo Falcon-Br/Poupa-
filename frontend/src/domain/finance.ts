@@ -283,6 +283,7 @@ export function getGoalProgress(goal: Goal): number {
 
 function previousMonth(month: string) {
   const [year, monthNumber] = month.split('-').map(Number)
-  const date = new Date(Date.UTC(year, monthNumber - 2, 1))
-  return `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, '0')}`
+  const previousYear = monthNumber === 1 ? year - 1 : year
+  const previousMonthNumber = monthNumber === 1 ? 12 : monthNumber - 1
+  return `${previousYear}-${String(previousMonthNumber).padStart(2, '0')}`
 }

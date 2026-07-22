@@ -46,7 +46,7 @@ Priority definition:
 | --- | --- | --- |
 | Lossless financial entry classification | P0 | Passed: HTTPS E2E and PostgreSQL integration preserve all four kinds; migration tests retain backfill counts/sums (tasks 1.4, 3.3, 5.1). |
 | Complete transaction round trip | P0 | Server contract passed: HTTPS E2E preserves `details`, amount, date and type through create, update, read, import and push; empty-cache pull remains assigned to task 6.2 (tasks 1.4, 3.4, 5.1, 6.2). |
-| Correct month comparison | P1 | Vitest/domain: insight receives two complete months and computes actual delta (tasks 1.4, 5.2). |
+| Correct month comparison | P1 | Passed: deterministic Vitest domain/component coverage supplies the complete active-user dataset and compares civil `YYYY-MM` periods, including the December-to-January rollover (tasks 1.4, 5.2). |
 | Stable existing projection | P1 | xUnit/Vitest: repeated historical fixed expense is not accumulated across periods (tasks 1.4, 5.3). |
 | Income budget categorization | P1 | Component/domain/integration: categorized income contributes exactly once to matching budget (tasks 1.4, 5.4). |
 | Local civil date correctness | P1 | Vitest with fake clock/timezone: Manaus after 20:00 and midnight refresh (tasks 1.6, 5.5). |

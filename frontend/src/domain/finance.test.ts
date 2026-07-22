@@ -155,4 +155,31 @@ describe('finance domain', () => {
       ],
     })
   })
+
+  it('compares January with the previous December as civil calendar months', () => {
+    const yearBoundaryTransactions: Transaction[] = [
+      {
+        id: 'december-expense',
+        userId: 'u1',
+        kind: 'variable_expense',
+        description: 'Despesa de dezembro',
+        amount: 300,
+        occurredAt: '2025-12-31',
+        createdAt: '2025-12-31T23:59:59.000Z',
+      },
+      {
+        id: 'january-expense',
+        userId: 'u1',
+        kind: 'variable_expense',
+        description: 'Despesa de janeiro',
+        amount: 450,
+        occurredAt: '2026-01-01',
+        createdAt: '2026-01-01T00:00:00.000Z',
+      },
+    ]
+
+    expect(createFinancialInsights(yearBoundaryTransactions, categories, [], '2026-01').trends).toEqual([
+      'Gastos subiram R$ 150,00 em relação ao mês anterior.',
+    ])
+  })
 })

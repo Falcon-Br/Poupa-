@@ -152,6 +152,7 @@ O produto permanece um monólito implantável. O back-end será organizado em AP
 | 2026-07-20 | 1.8 | Assets públicos inseguros removidos; precache e upgrade do service worker protegidos por gate automatizado. | Dex (`@dev`) |
 | 2026-07-22 | 1.9 | Fase 4 concluída com cobertura E2E HTTP negativa para identidade, CSRF, enumeração, IDOR, reset, rate limit e isolamento familiar. | Dex (`@dev`) |
 | 2026-07-22 | 1.10 | Round trip dos quatro tipos financeiros e de `details` concluído em create, update, read, import e sync. | Dex (`@dev`) |
+| 2026-07-22 | 1.11 | Insights corrigidos para comparar os conjuntos completos do mês civil atual e anterior, incluindo a virada de ano. | Dex (`@dev`) |
 
 ## Dev Agent Record
 
@@ -164,10 +165,10 @@ Codex / GPT-5
 - `dotnet build backend/PoupaPlus.slnx -m:1 -v:minimal`: aprovado; permanece o aviso NU1903 registrado para a tarefa 8.7.
 - `dotnet test backend/PoupaPlus.Tests.Integration/PoupaPlus.Tests.Integration.csproj`: 66 testes aprovados com PostgreSQL 17 descartável, incluindo o E2E HTTPS de round trip dos quatro tipos financeiros e de `details` em create, update via sync, read e import.
 - `dotnet test backend/PoupaPlus.Tests/PoupaPlus.Tests.csproj` e arquitetura: 61 testes unitários/API e 5 testes de arquitetura aprovados.
-- Gates front-end aprovados: lint, typecheck, 58 testes Vitest e build Vite; permanece o warning de chunk de 860,75 kB para otimização posterior.
+- Gates front-end aprovados: lint, typecheck, 60 testes Vitest e build Vite; permanece o warning de chunk de 860,76 kB para otimização posterior.
 - Regressões encontradas e corrigidas: reader aberto no rollback de reset, ordem da constraint no backfill e empacotamento do fixture anonimizado.
 - Gate PWA aprovado no build: precache reduzido de 32 para 8 entradas; verificação do bundle e simulação de upgrade confirmam exclusão/purga de `stitch` e Tailwind remoto, preservando caches seguros.
-- CodeRabbit indisponível porque a distribuição WSL configurada não existe; o pre-commit aplicou degradação graciosa para os gates locais completos.
+- CodeRabbit indisponível porque o serviço WSL configurado retornou `E_ACCESSDENIED`; o pre-commit aplicou degradação graciosa para revisão manual e gates locais completos.
 
 ### Completion Notes List
 
@@ -187,6 +188,7 @@ Codex / GPT-5
 - Mutações com sessão exigem `X-CSRF-TOKEN`; CORS de produção é allowlist HTTPS com credenciais, e login, registro, recuperação e sync possuem limites independentes com resposta 429/Retry-After.
 - A superfície P0 foi exercitada fim a fim por processo HTTPS real com certificado efêmero fixado: respostas não enumeráveis, tokens de reset expirados/reutilizados, revogação de sessão, CSRF sem mutação, 429 antes de validar credenciais, IDOR e escalada familiar permanecem bloqueados.
 - Transações preservam `fixed_income`, `variable_income`, `fixed_expense`, `variable_expense` e `details` do DTO ao domínio/SQL e de volta; importação e updates por sync usam o mesmo contrato, e os controllers `/api/v1` aceitam enums textuais do frontend.
+- Insights financeiros recebem o snapshot completo do usuário ativo, em vez do subconjunto filtrado da tela, e comparam mês atual/anterior por calendário civil `YYYY-MM`, incluindo a virada dezembro→janeiro sem conversão por `Date`/UTC.
 - As rotas `/api/auth/local` e `/api/users`, seus use cases e operações de repositório foram removidos; convites familiares usam nome/email e nunca associam uma conta por UUID informado pelo cliente.
 - Protótipos `frontend/public/stitch` deixaram o artefato público; screenshots documentais foram movidos para `docs/assets`, o cache Workbox foi versionado e o upgrade remove caches legados contendo protótipos ou scripts de styling executáveis remotos.
 
@@ -217,6 +219,10 @@ Codex / GPT-5
 - `frontend/package-lock.json`
 - `frontend/src/stabilization.characterization.test.tsx`
 - `frontend/src/domain/stabilization.characterization.test.ts`
+- `frontend/src/domain/finance.ts`
+- `frontend/src/domain/finance.test.ts`
+- `frontend/src/features/dashboard/Dashboard.tsx`
+- `frontend/src/features/dashboard/Dashboard.test.tsx`
 - `openspec/changes/stabilize-core-platform/proposal.md`
 - `openspec/changes/stabilize-core-platform/design.md`
 - `openspec/changes/stabilize-core-platform/tasks.md`

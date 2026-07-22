@@ -167,8 +167,8 @@ export function Dashboard({
     [snapshot.predictableIncomes, snapshot.transactions],
   )
   const insights = useMemo(
-    () => createFinancialInsights(filteredTransactions, snapshot.categories, snapshot.goals, month),
-    [filteredTransactions, snapshot.categories, snapshot.goals, month],
+    () => createFinancialInsights(snapshot.transactions, snapshot.categories, snapshot.goals, month),
+    [snapshot.categories, snapshot.goals, snapshot.transactions, month],
   )
   const pendingItems = snapshot.syncQueue.filter((item) => item.status === 'pending')
   const failedItems = snapshot.syncQueue.filter((item) => item.status === 'failed')

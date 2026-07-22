@@ -24,6 +24,7 @@ const emptySnapshot: FinanceSnapshot = {
 describe('Dashboard', () => {
   afterEach(() => {
     cleanup()
+    vi.useRealTimers()
   })
 
   it('renders the empty chart state and zeroed month summary', () => {
@@ -418,4 +419,58 @@ describe('Dashboard', () => {
     expect(screen.getByText('Observação interna do registro')).toBeInTheDocument()
   })
 
+  it('compares complete current and previous calendar months in financial insights', () => {
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date('2026-01-15T12:00:00.000Z'))
+    const currentMonth = '2026-01'
+    const previousMonth = '2025-12'
+    const snapshot: FinanceSnapshot = {
+      ...emptySnapshot,
+      transactions: [
+        {
+          id: 'previous-expense',
+          userId: 'user-1',
+          kind: 'variable_expense',
+          description: 'Despesa anterior',
+          amount: 300,
+          occurredAt: `${previousMonth}-10`,
+          createdAt: `${previousMonth}-10T12:00:00.000Z`,
+        },
+        {
+          id: 'current-expense',
+          userId: 'user-1',
+          kind: 'variable_expense',
+          description: 'Despesa atual',
+          amount: 450,
+          occurredAt: `${currentMonth}-10`,
+          createdAt: `${currentMonth}-10T12:00:00.000Z`,
+        },
+      ],
+    }
+
+    render(
+      <Dashboard
+        snapshot={snapshot}
+        isOnline
+        onAddBudget={vi.fn().mockResolvedValue(undefined)}
+        onAddGoal={vi.fn().mockResolvedValue(undefined)}
+        onDeleteBudget={vi.fn().mockResolvedValue(undefined)}
+        onDeleteGoal={vi.fn().mockResolvedValue(undefined)}
+        onDeleteTransactions={vi.fn().mockResolvedValue(undefined)}
+        onLogout={vi.fn()}
+        onUpdateBudget={vi.fn().mockResolvedValue(undefined)}
+        onUpdateGoal={vi.fn().mockResolvedValue(undefined)}
+        categoryTools={<section>Categorias</section>}
+        planningTools={<div>Planejamento rapido</div>}
+        importTools={<section>Importacao</section>}
+        sharingTools={<section>Compartilhamento</section>}
+      >
+        <button type="button">Novo lancamento</button>
+      </Dashboard>,
+    )
+
+    fireEvent.click(screen.getByRole('tab', { name: /análises/i }))
+
+    expect(screen.getByText('Gastos subiram R$ 150,00 em relação ao mês anterior.')).toBeInTheDocument()
+  })
 })
