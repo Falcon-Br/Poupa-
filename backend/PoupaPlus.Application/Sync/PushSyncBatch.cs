@@ -32,6 +32,8 @@ public sealed class PushSyncBatch(
     CreateHousehold createHousehold,
     CreateHouseholdMember createHouseholdMember,
     CreateCategory createCategory,
+    UpdateCategory updateCategory,
+    DeleteCategory deleteCategory,
     CreateTransaction createTransaction,
     CreateGoal createGoal,
     UpsertBudget upsertBudget,
@@ -127,8 +129,24 @@ public sealed class PushSyncBatch(
                 return memberResult.IsFailure ? memberResult.Error.Message : null;
 
             case "category":
-                if (operation != "create") return Unsupported(item);
+                if (operation == "delete")
+                {
+                    var deleteCategoryResult = await deleteCategory.ExecuteAsync(item.EntityId, cancellationToken);
+                    return deleteCategoryResult.IsFailure && deleteCategoryResult.Error.Code != "CATEGORY_NOT_FOUND"
+                        ? deleteCategoryResult.Error.Message
+                        : null;
+                }
+
+                if (operation is not ("create" or "update")) return Unsupported(item);
                 var category = Deserialize<CreateCategoryPayload>(item.Payload);
+                if (operation == "update")
+                {
+                    var updateCategoryResult = await updateCategory.ExecuteAsync(
+                        new UpdateCategoryCommand(item.EntityId, category.Name, category.Color),
+                        cancellationToken);
+                    return updateCategoryResult.IsFailure ? updateCategoryResult.Error.Message : null;
+                }
+
                 var categoryResult = await createCategory.ExecuteAsync(
                     new CreateCategoryCommand(category.Id, category.Name, category.Color, category.HouseholdId),
                     cancellationToken);

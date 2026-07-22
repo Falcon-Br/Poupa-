@@ -23,6 +23,7 @@ public sealed record CreateHouseholdRequest(Guid? Id, string Name);
 public sealed record CreateHouseholdMemberRequest(Guid? Id, string? Name, string? Email, string Role);
 public sealed record ChangeHouseholdMemberRoleRequest(string Role);
 public sealed record CreateCategoryRequest(Guid? Id, string Name, string Color, Guid? HouseholdId);
+public sealed record UpdateCategoryRequest(string Name, string Color);
 public sealed record CreateBudgetRequest(Guid? Id, Guid CategoryId, string Name, string Color, string? BudgetKind, decimal? MonthlyAmount, decimal LimitAmount, string AllocationMode, decimal AllocationValue, string Preset, bool IsAutomatic);
 
 public sealed record CreateTransactionRequest(

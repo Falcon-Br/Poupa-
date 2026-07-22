@@ -52,7 +52,7 @@
 - [x] 5.5 Criar helper de data civil com relógio injetável e substituir defaults baseados em `toISOString()` ou data capturada no carregamento do módulo.
 - [x] 5.6 Corrigir ordenação/double reverse para que listas recentes usem data decrescente e desempate estável.
 - [x] 5.7 Corrigir feedback de CSV para manter erros visíveis e incluir direção/tipo na chave de duplicidade, com testes de renda e despesa iguais.
-- [ ] 5.8 Completar manutenção de categorias já prevista, incluindo update/delete e regra referencial explícita para categorias em uso.
+- [x] 5.8 Completar manutenção de categorias já prevista, incluindo update/delete e regra referencial explícita para categorias em uso.
 - [ ] 5.9 Remover ou renomear controles que prometem automação inexistente, sem implementar uma nova automação nesta mudança.
 - [ ] 5.10 Adicionar testes unitários, de integração e componentes para cada regressão financeira e validar contagens/somas após migração.
 

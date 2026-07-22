@@ -48,7 +48,15 @@ public interface ICategoryRepository
     Task<IReadOnlyCollection<Category>> ListAsync(Guid userId, CancellationToken cancellationToken = default);
     Task<Category?> FindAsync(Guid userId, Guid categoryId, CancellationToken cancellationToken = default);
     Task UpsertAsync(Guid userId, Category category, CancellationToken cancellationToken = default);
-    Task<bool> DeleteAsync(Guid userId, Guid categoryId, CancellationToken cancellationToken = default);
+    Task<bool> UpdateAsync(Guid userId, Category category, CancellationToken cancellationToken = default);
+    Task<CategoryDeleteResult> DeleteAsync(Guid userId, Guid categoryId, CancellationToken cancellationToken = default);
+}
+
+public enum CategoryDeleteResult
+{
+    Deleted,
+    NotFound,
+    InUse
 }
 
 public interface IGoalRepository

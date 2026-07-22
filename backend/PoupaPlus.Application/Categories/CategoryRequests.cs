@@ -5,3 +5,8 @@ public sealed record CreateCategoryCommand(
     string Name,
     string Color,
     Guid? HouseholdId);
+
+public sealed record UpdateCategoryCommand(
+    Guid Id,
+    string Name,
+    string Color);

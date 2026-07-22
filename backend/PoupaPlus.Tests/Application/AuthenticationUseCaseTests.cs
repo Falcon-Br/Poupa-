@@ -106,6 +106,8 @@ public sealed class AuthenticationUseCaseTests
         }
         public Task<Category?> FindAsync(Guid userId, Guid categoryId, CancellationToken cancellationToken = default) => Task.FromResult<Category?>(null);
         public Task UpsertAsync(Guid userId, Category category, CancellationToken cancellationToken = default) => Task.CompletedTask;
-        public Task<bool> DeleteAsync(Guid userId, Guid categoryId, CancellationToken cancellationToken = default) => Task.FromResult(false);
+        public Task<bool> UpdateAsync(Guid userId, Category category, CancellationToken cancellationToken = default)
+            => Task.FromResult(true);
+        public Task<CategoryDeleteResult> DeleteAsync(Guid userId, Guid categoryId, CancellationToken cancellationToken = default) => Task.FromResult(CategoryDeleteResult.NotFound);
     }
 }

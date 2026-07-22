@@ -340,6 +340,45 @@ export async function addCategory(userId: string, input: CategoryInput) {
   return category
 }
 
+export async function updateCategory(userId: string, categoryId: string, input: CategoryInput) {
+  return db.transaction('rw', db.categories, db.syncQueue, async () => {
+    const existing = await db.categories.get(categoryId)
+    if (!existing || existing.userId !== userId) throw new Error('CATEGORY_NOT_FOUND')
+
+    const category: Category = {
+      ...existing,
+      name: input.name.trim(),
+      color: input.color,
+    }
+    await db.categories.put(category)
+    await db.syncQueue.add(createSyncItem(userId, 'category', category.id, 'update'))
+    return category
+  })
+}
+
+export async function deleteCategory(userId: string, categoryId: string) {
+  await db.transaction('rw', db.categories, db.transactions, db.budgets, db.syncQueue, async () => {
+    const existing = await db.categories.get(categoryId)
+    if (!existing || existing.userId !== userId) throw new Error('CATEGORY_NOT_FOUND')
+
+    const [transactionReference, budgetReference] = await Promise.all([
+      db.transactions
+        .where('categoryId')
+        .equals(categoryId)
+        .and((transaction) => transaction.userId === userId)
+        .first(),
+      db.budgets
+        .where('categoryId')
+        .equals(categoryId)
+        .and((budget) => budget.userId === userId)
+        .first(),
+    ])
+    if (transactionReference || budgetReference) throw new Error('CATEGORY_IN_USE')
+
+    await db.categories.delete(categoryId)
+    await db.syncQueue.add(createSyncItem(userId, 'category', categoryId, 'delete'))
+  })
+}
 export async function addGoal(userId: string, input: GoalInput) {
   const goal: Goal = {
     id: createId(),

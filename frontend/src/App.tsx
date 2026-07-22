@@ -5,6 +5,7 @@ import {
   addBudget,
   addCategory,
   addGoal,
+  deleteCategory,
   deleteBudget,
   deleteGoal,
   deleteTransactions,
@@ -20,6 +21,7 @@ import {
   updateTransaction,
   storeAuthenticatedProfile,
   updateBudget,
+  updateCategory,
   updateGoal,
 } from './data/db'
 import { ApiConnectionError, listCategories, loginAccount, registerAccount } from './data/api'
@@ -225,6 +227,19 @@ export default function App() {
     toast.success('Categoria salva.')
   }
 
+  async function handleUpdateCategory(categoryId: string, input: CategoryInput) {
+    if (!snapshot) return
+    await updateCategory(snapshot.user.id, categoryId, input)
+    await refreshSnapshot(snapshot.user.id)
+    toast.success('Categoria atualizada.')
+  }
+
+  async function handleDeleteCategory(categoryId: string) {
+    if (!snapshot) return
+    await deleteCategory(snapshot.user.id, categoryId)
+    await refreshSnapshot(snapshot.user.id)
+    toast.success('Categoria excluída.')
+  }
   async function handleAddGoal(input: GoalInput) {
     if (!snapshot) return
     await addGoal(snapshot.user.id, input)
@@ -489,6 +504,8 @@ export default function App() {
           categories={snapshot.categories}
           household={snapshot.household}
           onAddCategory={handleAddCategory}
+          onUpdateCategory={handleUpdateCategory}
+          onDeleteCategory={handleDeleteCategory}
         />
       }
       planningTools={

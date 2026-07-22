@@ -115,7 +115,7 @@ public sealed class NpgsqlOwnershipIsolationTests(PostgresFixture database) : IA
             _otherUserId,
             NewTransaction(transactionId, _otherUserId, _otherCategoryId, "Transaction", now));
 
-        Assert.False(await categories.DeleteAsync(_userId, _otherCategoryId));
+        Assert.Equal(CategoryDeleteResult.NotFound, await categories.DeleteAsync(_userId, _otherCategoryId));
         Assert.False(await goals.DeleteAsync(_userId, goalId));
         Assert.False(await budgets.DeleteAsync(_userId, budgetId));
         Assert.False(await incomes.DeleteAsync(_userId, incomeId));

@@ -61,18 +61,51 @@ public sealed class CategoriesControllerTests
         Assert.Equal([category], Assert.IsAssignableFrom<IReadOnlyCollection<Category>>(ok.Value));
     }
 
+    [Fact]
+    public async Task Update_MapsMissingOwnerScopedCategoryToNotFound()
+    {
+        var controller = CreateController(new CategoryRepositoryStub(), Guid.NewGuid());
+
+        var response = await controller.Update(
+            Guid.NewGuid(),
+            new global::UpdateCategoryRequest("Casa", "#176b5b"),
+            CancellationToken.None);
+
+        var notFound = Assert.IsAssignableFrom<ObjectResult>(response.Result);
+        Assert.Equal(StatusCodes.Status404NotFound, notFound.StatusCode);
+        var problem = Assert.IsType<ProblemDetails>(notFound.Value);
+        Assert.Equal("CATEGORY_NOT_FOUND", problem.Extensions["code"]);
+    }
+
+    [Fact]
+    public async Task Delete_MapsCategoryInUseToConflict()
+    {
+        var repository = new CategoryRepositoryStub { DeleteResult = CategoryDeleteResult.InUse };
+        var controller = CreateController(repository, Guid.NewGuid());
+
+        var response = await controller.Delete(Guid.NewGuid(), CancellationToken.None);
+
+        var conflict = Assert.IsAssignableFrom<ObjectResult>(response);
+        Assert.Equal(StatusCodes.Status409Conflict, conflict.StatusCode);
+        var problem = Assert.IsType<ProblemDetails>(conflict.Value);
+        Assert.Equal("CATEGORY_IN_USE", problem.Extensions["code"]);
+    }
     private static CategoriesController CreateController(ICategoryRepository repository, Guid userId)
     {
         var currentUser = new CurrentUserStub(userId);
         return new CategoriesController(
             new ListCategories(repository, currentUser),
-            new CreateCategory(repository, currentUser));
+            new CreateCategory(repository, currentUser),
+            new UpdateCategory(repository, currentUser),
+            new DeleteCategory(repository, currentUser));
     }
 
     private sealed class CategoryRepositoryStub : ICategoryRepository
     {
         public IReadOnlyCollection<Category> Categories { get; init; } = [];
         public Category? SavedCategory { get; private set; }
+        public Category? FoundCategory { get; init; }
+        public CategoryDeleteResult DeleteResult { get; init; } = CategoryDeleteResult.NotFound;
 
         public Task<IReadOnlyCollection<Category>> ListAsync(
             Guid userId,
@@ -83,7 +116,9 @@ public sealed class CategoriesControllerTests
             Guid userId,
             Guid categoryId,
             CancellationToken cancellationToken = default)
-            => Task.FromResult<Category?>(null);
+            => Task.FromResult(FoundCategory?.Id == categoryId && FoundCategory.UserId == userId
+                ? FoundCategory
+                : null);
 
         public Task UpsertAsync(
             Guid userId,
@@ -94,10 +129,18 @@ public sealed class CategoriesControllerTests
             return Task.CompletedTask;
         }
 
-        public Task<bool> DeleteAsync(
+        public Task<bool> UpdateAsync(
+            Guid userId,
+            Category category,
+            CancellationToken cancellationToken = default)
+        {
+            SavedCategory = category;
+            return Task.FromResult(true);
+        }
+        public Task<CategoryDeleteResult> DeleteAsync(
             Guid userId,
             Guid categoryId,
             CancellationToken cancellationToken = default)
-            => Task.FromResult(false);
+            => Task.FromResult(DeleteResult);
     }
 }

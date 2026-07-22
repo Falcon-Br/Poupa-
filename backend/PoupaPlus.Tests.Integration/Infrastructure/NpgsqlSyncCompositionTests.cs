@@ -92,6 +92,62 @@ public sealed class NpgsqlSyncCompositionTests(PostgresFixture database) : IAsyn
     }
 
     [Fact]
+    public async Task PushSyncBatch_UpdatesAnOwnedCategory()
+    {
+        var result = await CreateProcessor().ExecuteAsync(new PushSyncBatchCommand(
+        [
+            new SyncMutationCommand(
+                Guid.NewGuid(),
+                "category",
+                _categoryId,
+                "update",
+                JsonSerializer.SerializeToElement(new
+                {
+                    id = _categoryId,
+                    name = "Moradia",
+                    color = "#123456",
+                    householdId = (Guid?)null
+                }))
+        ]));
+
+        Assert.Equal("synced", result.Results.Single().Status);
+        Assert.Equal("Moradia", await database.ScalarAsync<string>(
+            "SELECT name FROM categories WHERE id = @id AND user_id = @userId",
+            new NpgsqlParameter("id", _categoryId),
+            new NpgsqlParameter("userId", _userId)));
+    }
+
+    [Fact]
+    public async Task PushSyncBatch_DeletesAnUnusedCategoryIdempotently()
+    {
+        var processor = CreateProcessor();
+        var first = await processor.ExecuteAsync(new PushSyncBatchCommand(
+        [
+            new SyncMutationCommand(
+                Guid.NewGuid(),
+                "category",
+                _categoryId,
+                "delete",
+                JsonSerializer.SerializeToElement(new { }))
+        ]));
+        var retryWithAnotherQueueItem = await processor.ExecuteAsync(new PushSyncBatchCommand(
+        [
+            new SyncMutationCommand(
+                Guid.NewGuid(),
+                "category",
+                _categoryId,
+                "delete",
+                JsonSerializer.SerializeToElement(new { }))
+        ]));
+
+        Assert.Equal("synced", first.Results.Single().Status);
+        Assert.Equal("synced", retryWithAnotherQueueItem.Results.Single().Status);
+        Assert.Equal(0L, await database.ScalarAsync<long>(
+            "SELECT COUNT(*) FROM categories WHERE id = @id AND user_id = @userId",
+            new NpgsqlParameter("id", _categoryId),
+            new NpgsqlParameter("userId", _userId)));
+    }
+    [Fact]
     public async Task PushSyncBatch_ReturnsAndStoresASanitizedUnsupportedOperationFailure()
     {
         var queueItemId = Guid.NewGuid();
@@ -99,7 +155,7 @@ public sealed class NpgsqlSyncCompositionTests(PostgresFixture database) : IAsyn
         [
             new SyncMutationCommand(
                 queueItemId,
-                "category",
+                "predictable_income",
                 _categoryId,
                 "delete",
                 JsonSerializer.SerializeToElement(new { }))
@@ -148,6 +204,7 @@ public sealed class NpgsqlSyncCompositionTests(PostgresFixture database) : IAsyn
         var transactionRepository = new NpgsqlTransactionRepository(factory);
         var goalRepository = new NpgsqlGoalRepository(factory);
         var budgetRepository = new NpgsqlBudgetRepository(factory);
+        var categoryRepository = new NpgsqlCategoryRepository(factory);
         return new PushSyncBatch(
             new NpgsqlSyncRepository(factory),
             transactionRepository,
@@ -155,7 +212,9 @@ public sealed class NpgsqlSyncCompositionTests(PostgresFixture database) : IAsyn
             budgetRepository,
             new CreateHousehold(householdRepository, clock, currentUser),
             new CreateHouseholdMember(householdRepository, clock, currentUser),
-            new CreateCategory(new NpgsqlCategoryRepository(factory), currentUser),
+            new CreateCategory(categoryRepository, currentUser),
+            new UpdateCategory(categoryRepository, currentUser),
+            new DeleteCategory(categoryRepository, currentUser),
             new CreateTransaction(transactionRepository, clock, currentUser),
             new CreateGoal(goalRepository, currentUser),
             new UpsertBudget(budgetRepository, clock, currentUser),

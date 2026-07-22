@@ -22,6 +22,14 @@ public sealed class CreateCategory(
                 ApplicationErrorType.Validation));
         }
 
+        if (!CategoryInputValidation.IsValidColor(command.Color))
+        {
+            return Result<Category>.Failure(new ApplicationError(
+                "INVALID_CATEGORY",
+                "Informe uma cor válida.",
+                ApplicationErrorType.Validation));
+        }
+
         var userId = currentUser.UserId;
         var category = new Category(
             command.Id ?? Guid.NewGuid(),

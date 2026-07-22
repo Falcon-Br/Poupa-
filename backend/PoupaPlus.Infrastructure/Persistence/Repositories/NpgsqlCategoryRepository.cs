@@ -77,18 +77,81 @@ public sealed class NpgsqlCategoryRepository(INpgsqlConnectionFactory connection
         }
     }
 
-    public async Task<bool> DeleteAsync(
+    public async Task<bool> UpdateAsync(
+        Guid userId,
+        Category category,
+        CancellationToken cancellationToken = default)
+    {
+        if (category.UserId != userId)
+        {
+            throw new InvalidOperationException("Category ownership does not match the repository scope.");
+        }
+
+        await using var connection = await connectionFactory.OpenConnectionAsync(cancellationToken);
+        await using var command = CreateCommand(
+            """
+            UPDATE categories
+            SET name = @name,
+                color = @color
+            WHERE id = @categoryId
+              AND user_id = @userId;
+            """,
+            connection);
+        command.Parameters.AddWithValue("categoryId", category.Id);
+        command.Parameters.AddWithValue("userId", userId);
+        command.Parameters.AddWithValue("name", category.Name);
+        command.Parameters.AddWithValue("color", category.Color);
+        return await command.ExecuteNonQueryAsync(cancellationToken) == 1;
+    }
+
+    public async Task<CategoryDeleteResult> DeleteAsync(
         Guid userId,
         Guid categoryId,
         CancellationToken cancellationToken = default)
     {
         await using var connection = await connectionFactory.OpenConnectionAsync(cancellationToken);
-        await using var command = CreateCommand(
+        await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
+
+        await using var lockCommand = CreateCommand(
+            "SELECT 1 FROM categories WHERE id = @categoryId AND user_id = @userId FOR UPDATE",
+            connection,
+            transaction);
+        lockCommand.Parameters.AddWithValue("categoryId", categoryId);
+        lockCommand.Parameters.AddWithValue("userId", userId);
+        if (await lockCommand.ExecuteScalarAsync(cancellationToken) is null)
+        {
+            await transaction.RollbackAsync(cancellationToken);
+            return CategoryDeleteResult.NotFound;
+        }
+
+        await using var usageCommand = CreateCommand(
+            """
+            SELECT EXISTS (
+                SELECT 1 FROM transactions
+                WHERE category_id = @categoryId AND user_id = @userId
+                UNION ALL
+                SELECT 1 FROM budgets
+                WHERE category_id = @categoryId AND user_id = @userId);
+            """,
+            connection,
+            transaction);
+        usageCommand.Parameters.AddWithValue("categoryId", categoryId);
+        usageCommand.Parameters.AddWithValue("userId", userId);
+        if ((bool)(await usageCommand.ExecuteScalarAsync(cancellationToken))!)
+        {
+            await transaction.RollbackAsync(cancellationToken);
+            return CategoryDeleteResult.InUse;
+        }
+
+        await using var deleteCommand = CreateCommand(
             "DELETE FROM categories WHERE id = @categoryId AND user_id = @userId",
-            connection);
-        command.Parameters.AddWithValue("categoryId", categoryId);
-        command.Parameters.AddWithValue("userId", userId);
-        return await command.ExecuteNonQueryAsync(cancellationToken) == 1;
+            connection,
+            transaction);
+        deleteCommand.Parameters.AddWithValue("categoryId", categoryId);
+        deleteCommand.Parameters.AddWithValue("userId", userId);
+        var deleted = await deleteCommand.ExecuteNonQueryAsync(cancellationToken) == 1;
+        await transaction.CommitAsync(cancellationToken);
+        return deleted ? CategoryDeleteResult.Deleted : CategoryDeleteResult.NotFound;
     }
 
     private async Task EnsureDefaultCategoriesAsync(
@@ -114,9 +177,12 @@ public sealed class NpgsqlCategoryRepository(INpgsqlConnectionFactory connection
         await command.ExecuteNonQueryAsync(cancellationToken);
     }
 
-    private NpgsqlCommand CreateCommand(string sql, NpgsqlConnection connection)
+    private NpgsqlCommand CreateCommand(
+        string sql,
+        NpgsqlConnection connection,
+        NpgsqlTransaction? transaction = null)
     {
-        return new NpgsqlCommand(sql, connection)
+        return new NpgsqlCommand(sql, connection, transaction)
         {
             CommandTimeout = connectionFactory.CommandTimeoutSeconds
         };

@@ -577,7 +577,7 @@ textarea {
   justify-content: flex-start;
 }
 
-.category-list span {
+.category-list .color-swatch {
   width: 12px;
   height: 12px;
   border-radius: 50%;
@@ -4321,10 +4321,71 @@ body {
   margin-top: 10px;
 }
 
-.category-settings-list .category-list span:first-child {
-  display: inline-flex;
+.category-form-actions,
+.category-list-summary,
+.category-list-actions,
+.category-delete-confirmation {
+  display: flex;
   align-items: center;
   gap: 8px;
+}
+
+.category-form-actions {
+  flex-wrap: wrap;
+}
+
+.category-list .category-list-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.category-list-summary {
+  min-width: 0;
+  flex: 1 1 190px;
+}
+
+.category-list-summary > span:not(.color-swatch) {
+  overflow-wrap: anywhere;
+}
+
+.category-list-actions {
+  margin-left: auto;
+}
+
+.category-icon-action {
+  display: inline-grid;
+  width: 38px;
+  height: 38px;
+  place-items: center;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #ffffff;
+  color: var(--brand);
+  cursor: pointer;
+}
+
+.category-icon-action.danger {
+  color: var(--danger);
+}
+
+.category-delete-confirmation {
+  width: 100%;
+  flex-wrap: wrap;
+  padding: 10px;
+  border-radius: 10px;
+  background: rgba(181, 82, 75, 0.08);
+}
+
+.category-delete-confirmation > span {
+  margin-right: auto;
+  font-weight: 700;
+}
+
+.category-delete-confirmation .danger-action,
+.category-delete-confirmation .ghost-action {
+  min-height: 38px;
 }
 
 @media (max-width: 760px) {
