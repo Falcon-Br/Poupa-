@@ -86,6 +86,7 @@ describe('planning sync payloads', () => {
       userId: 'user-1',
       kind: 'fixed_income',
       description: 'Salario',
+      details: 'Contrato principal',
       amount: 5000,
       occurredAt: '2026-06-05',
       createdAt: '2026-06-05T10:00:00.000Z',
@@ -109,7 +110,10 @@ describe('planning sync payloads', () => {
       createdAt: '2026-06-12T10:00:00.000Z',
     })
 
-    expect(fixedIncome.payload).toEqual(expect.objectContaining({ kind: 'FixedIncome' }))
+    expect(fixedIncome.payload).toEqual(expect.objectContaining({
+      kind: 'FixedIncome',
+      details: 'Contrato principal',
+    }))
     expect(variableIncome.payload).toEqual(expect.objectContaining({ kind: 'VariableIncome' }))
     expect(fixedIncome.payload).not.toHaveProperty('userId')
     expect(variableIncome.payload).not.toHaveProperty('userId')

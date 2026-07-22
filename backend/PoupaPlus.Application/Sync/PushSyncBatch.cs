@@ -150,7 +150,8 @@ public sealed class PushSyncBatch(
                         transaction.Description,
                         transaction.Amount,
                         transaction.CategoryId,
-                        transaction.OccurredAt),
+                        transaction.OccurredAt,
+                        transaction.Details),
                     cancellationToken);
                 return transactionResult.IsFailure ? transactionResult.Error.Message : null;
 
@@ -243,7 +244,8 @@ public sealed class PushSyncBatch(
         string Description,
         decimal Amount,
         Guid? CategoryId,
-        DateOnly OccurredAt);
+        DateOnly OccurredAt,
+        string? Details = null);
     private sealed record CreateGoalPayload(
         Guid? Id,
         GoalKind Kind,

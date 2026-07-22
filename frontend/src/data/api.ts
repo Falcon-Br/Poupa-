@@ -212,6 +212,7 @@ function toTransactionPayload(transaction: Transaction) {
     id: transaction.id,
     kind: toApiTransactionKind(transaction.kind),
     description: transaction.description,
+    details: transaction.details,
     amount: transaction.amount,
     categoryId: transaction.categoryId,
     occurredAt: transaction.occurredAt,

@@ -24,7 +24,8 @@ public sealed record CreateTransactionCommand(
     string Description,
     decimal Amount,
     Guid? CategoryId,
-    DateOnly OccurredAt);
+    DateOnly OccurredAt,
+    string? Details = null);
 
 public sealed record DeleteTransactionsCommand(IReadOnlyCollection<Guid> TransactionIds);
 public sealed record ImportStatementCommand(IReadOnlyCollection<CreateTransactionCommand> Transactions);
@@ -125,7 +126,14 @@ public sealed class CreateTransaction(
             command.Amount,
             command.CategoryId,
             command.OccurredAt,
-            createdAt);
+            createdAt,
+            NormalizeDetails(command.Details));
+
+    private static string? NormalizeDetails(string? details)
+    {
+        var normalized = details?.Trim();
+        return string.IsNullOrEmpty(normalized) ? null : normalized;
+    }
 
     private static ApplicationError Invalid(string code, string message)
         => new(code, message, ApplicationErrorType.Validation);

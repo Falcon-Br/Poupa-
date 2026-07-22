@@ -21,11 +21,11 @@ public sealed class StabilizationCharacterizationTests
     }
 
     [Fact]
-    public void TransactionRecord_CurrentBackendContractDoesNotContainDetails()
+    public void TransactionRecord_BackendContractContainsDetails()
     {
         var propertyNames = typeof(TransactionRecord).GetProperties().Select(property => property.Name);
 
-        Assert.DoesNotContain("Details", propertyNames);
+        Assert.Contains("Details", propertyNames);
     }
 
     [Fact]

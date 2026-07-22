@@ -57,7 +57,8 @@ public sealed class TransactionsController(
             request.Description,
             request.Amount,
             request.CategoryId,
-            request.OccurredAt);
+            request.OccurredAt,
+            request.Details);
 
     private static ProblemDetails ToProblem(ApplicationError error)
     {

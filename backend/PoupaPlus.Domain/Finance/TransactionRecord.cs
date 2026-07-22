@@ -8,4 +8,5 @@ public sealed record TransactionRecord(
     decimal Amount,
     Guid? CategoryId,
     DateOnly OccurredAt,
-    DateTimeOffset CreatedAt);
+    DateTimeOffset CreatedAt,
+    string? Details = null);

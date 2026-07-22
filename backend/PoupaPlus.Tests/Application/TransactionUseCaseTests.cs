@@ -61,12 +61,14 @@ public sealed class TransactionUseCaseTests
             "  Mercado  ",
             120m,
             null,
-            new DateOnly(2026, 7, 15));
+            new DateOnly(2026, 7, 15),
+            "  Compra da semana  ");
 
         var result = await useCase.ExecuteAsync(command);
 
         Assert.True(result.IsSuccess);
         Assert.Equal("Mercado", result.Value.Description);
+        Assert.Equal("Compra da semana", result.Value.Details);
         Assert.Equal(Now, result.Value.CreatedAt);
         Assert.Equal(userId, result.Value.UserId);
         Assert.Equal(result.Value, repository.Saved.Single());
@@ -81,7 +83,7 @@ public sealed class TransactionUseCaseTests
 
         var result = await useCase.ExecuteAsync(new ImportStatementCommand(
         [
-            new CreateTransactionCommand(null, TransactionKind.Income, "Salário", 5_000m, null, new DateOnly(2026, 7, 1)),
+            new CreateTransactionCommand(null, TransactionKind.Income, "Salário", 5_000m, null, new DateOnly(2026, 7, 1), "  Folha mensal  "),
             new CreateTransactionCommand(null, TransactionKind.VariableExpense, "", 100m, null, new DateOnly(2026, 7, 2))
         ]));
 

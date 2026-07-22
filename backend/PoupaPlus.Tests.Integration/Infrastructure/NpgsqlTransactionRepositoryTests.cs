@@ -38,7 +38,11 @@ public sealed class NpgsqlTransactionRepositoryTests(PostgresFixture database) :
     public async Task Repository_RoundTripsFiltersAndScopesTransactions()
     {
         var repository = CreateRepository();
-        var julyIncome = NewTransaction(TransactionKind.Income, 5_000m, new DateOnly(2026, 7, 1));
+        var julyIncome = NewTransaction(
+            TransactionKind.Income,
+            5_000m,
+            new DateOnly(2026, 7, 1),
+            "Folha mensal");
         var julyExpense = NewTransaction(TransactionKind.FixedExpense, 1_000m, new DateOnly(2026, 7, 2));
         var juneExpense = NewTransaction(TransactionKind.VariableExpense, 100m, new DateOnly(2026, 6, 30));
         var persisted = await repository.UpsertManyAsync(_userId, [julyIncome, julyExpense, juneExpense]);
@@ -52,6 +56,7 @@ public sealed class NpgsqlTransactionRepositoryTests(PostgresFixture database) :
         Assert.Equal([julyExpense.Id, julyIncome.Id], july.Select(item => item.Id));
         Assert.Empty(await repository.ListAsync(_otherUserId, new TransactionQuery(null, null, 0, 10)));
         Assert.Equal(persistedIncome, await repository.FindAsync(_userId, julyIncome.Id));
+        Assert.Equal("Folha mensal", persistedIncome.Details);
         Assert.Null(await repository.FindAsync(_otherUserId, julyIncome.Id));
     }
 
@@ -88,8 +93,21 @@ public sealed class NpgsqlTransactionRepositoryTests(PostgresFixture database) :
         Assert.Equal([new CategoryTotal(_categoryId, "Casa", "#176b5b", 1_250m)], totals);
     }
 
-    private TransactionRecord NewTransaction(TransactionKind kind, decimal amount, DateOnly occurredAt)
-        => new(Guid.NewGuid(), _userId, kind, kind.ToString(), amount, _categoryId, occurredAt, DateTimeOffset.UtcNow);
+    private TransactionRecord NewTransaction(
+        TransactionKind kind,
+        decimal amount,
+        DateOnly occurredAt,
+        string? details = null)
+        => new(
+            Guid.NewGuid(),
+            _userId,
+            kind,
+            kind.ToString(),
+            amount,
+            _categoryId,
+            occurredAt,
+            DateTimeOffset.UtcNow,
+            details);
 
     private NpgsqlTransactionRepository CreateRepository() => new(CreateFactory());
 

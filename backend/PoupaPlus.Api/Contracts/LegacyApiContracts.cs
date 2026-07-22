@@ -31,7 +31,8 @@ public sealed record CreateTransactionRequest(
     string Description,
     decimal Amount,
     Guid? CategoryId,
-    DateOnly OccurredAt);
+    DateOnly OccurredAt,
+    string? Details = null);
 
 public sealed record PagedTransactionsResponse(
     IReadOnlyCollection<TransactionRecord> Items,

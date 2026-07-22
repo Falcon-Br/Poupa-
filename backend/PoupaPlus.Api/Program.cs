@@ -40,7 +40,11 @@ builder.Services.ConfigureHttpJsonOptions(options =>
 {
     options.SerializerOptions.Converters.Add(new JsonStringEnumConverter());
 });
-builder.Services.AddControllers();
+builder.Services.AddControllers()
+    .AddJsonOptions(options =>
+    {
+        options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter());
+    });
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<ICurrentUser, HttpCurrentUser>();
 builder.Services.AddPoupaPlusRequestSecurity(builder.Configuration, builder.Environment);
@@ -368,7 +372,8 @@ app.MapPost("/api/transactions", async (CreateTransactionRequest request, Create
             request.Description,
             request.Amount,
             request.CategoryId,
-            request.OccurredAt),
+            request.OccurredAt,
+            request.Details),
         cancellationToken);
     if (result.IsFailure)
     {
@@ -388,7 +393,8 @@ app.MapPost("/api/imports/statement", async (StatementImportRequest request, Imp
                 item.Description,
                 item.Amount,
                 item.CategoryId,
-                item.OccurredAt)).ToArray()),
+                item.OccurredAt,
+                item.Details)).ToArray()),
         cancellationToken);
     if (result.IsFailure)
     {

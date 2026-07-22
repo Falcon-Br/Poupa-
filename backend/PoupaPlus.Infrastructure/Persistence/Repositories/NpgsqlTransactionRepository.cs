@@ -13,7 +13,7 @@ public sealed class NpgsqlTransactionRepository(INpgsqlConnectionFactory connect
     {
         await using var connection = await connectionFactory.OpenConnectionAsync(cancellationToken);
         await using var command = CreateCommand(
-            "SELECT id, user_id, kind, description, amount, category_id, occurred_at, created_at FROM transactions WHERE id = @id AND user_id = @userId",
+            "SELECT id, user_id, kind, description, details, amount, category_id, occurred_at, created_at FROM transactions WHERE id = @id AND user_id = @userId",
             connection);
         command.Parameters.AddWithValue("id", transactionId);
         command.Parameters.AddWithValue("userId", userId);
@@ -31,7 +31,7 @@ public sealed class NpgsqlTransactionRepository(INpgsqlConnectionFactory connect
         var (whereClause, parameters) = BuildScope(userId, query.From, query.To);
         await using var command = CreateCommand(
             $"""
-            SELECT id, user_id, kind, description, amount, category_id, occurred_at, created_at
+            SELECT id, user_id, kind, description, details, amount, category_id, occurred_at, created_at
             FROM transactions
             {whereClause}
             ORDER BY occurred_at DESC, created_at DESC, id DESC
@@ -135,16 +135,17 @@ public sealed class NpgsqlTransactionRepository(INpgsqlConnectionFactory connect
     {
         await using var command = new NpgsqlCommand(
             """
-            INSERT INTO transactions (id, user_id, kind, description, amount, category_id, occurred_at)
-            VALUES (@id, @userId, @kind, @description, @amount, @categoryId, @occurredAt)
+            INSERT INTO transactions (id, user_id, kind, description, details, amount, category_id, occurred_at)
+            VALUES (@id, @userId, @kind, @description, @details, @amount, @categoryId, @occurredAt)
             ON CONFLICT (id) DO UPDATE
             SET kind = EXCLUDED.kind,
                 description = EXCLUDED.description,
+                details = EXCLUDED.details,
                 amount = EXCLUDED.amount,
                 category_id = EXCLUDED.category_id,
                 occurred_at = EXCLUDED.occurred_at
             WHERE transactions.user_id = @userId
-            RETURNING id, user_id, kind, description, amount, category_id, occurred_at, created_at;
+            RETURNING id, user_id, kind, description, details, amount, category_id, occurred_at, created_at;
             """,
             connection,
             databaseTransaction)
@@ -155,6 +156,7 @@ public sealed class NpgsqlTransactionRepository(INpgsqlConnectionFactory connect
         command.Parameters.AddWithValue("userId", userId);
         command.Parameters.AddWithValue("kind", ToDatabaseKind(transaction.Kind));
         command.Parameters.AddWithValue("description", transaction.Description);
+        command.Parameters.AddWithValue("details", (object?)transaction.Details ?? DBNull.Value);
         command.Parameters.AddWithValue("amount", transaction.Amount);
         command.Parameters.AddWithValue("categoryId", (object?)transaction.CategoryId ?? DBNull.Value);
         command.Parameters.AddWithValue("occurredAt", transaction.OccurredAt);
@@ -226,8 +228,9 @@ public sealed class NpgsqlTransactionRepository(INpgsqlConnectionFactory connect
         reader.GetGuid(1),
         FromDatabaseKind(reader.GetString(2)),
         reader.GetString(3),
-        reader.GetDecimal(4),
-        reader.IsDBNull(5) ? null : reader.GetGuid(5),
-        reader.GetFieldValue<DateOnly>(6),
-        reader.GetFieldValue<DateTimeOffset>(7));
+        reader.GetDecimal(5),
+        reader.IsDBNull(6) ? null : reader.GetGuid(6),
+        reader.GetFieldValue<DateOnly>(7),
+        reader.GetFieldValue<DateTimeOffset>(8),
+        reader.IsDBNull(4) ? null : reader.GetString(4));
 }

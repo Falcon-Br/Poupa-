@@ -45,7 +45,7 @@
 
 ## 5. Correção dos dados e cálculos financeiros
 
-- [ ] 5.1 Atualizar domínio, DTOs, mappings e repositories para round trip dos quatro tipos financeiros e de `details`, incluindo create/update/read/import/sync.
+- [x] 5.1 Atualizar domínio, DTOs, mappings e repositories para round trip dos quatro tipos financeiros e de `details`, incluindo create/update/read/import/sync.
 - [ ] 5.2 Corrigir insights para consultar e comparar conjuntos completos do mês atual e anterior com timezone/calendário definidos.
 - [ ] 5.3 Corrigir a projeção existente para usar rendas previsíveis e despesas fixas do período de referência, eliminando a soma de todo histórico.
 - [ ] 5.4 Manter categoria em lançamentos de renda aplicáveis e alinhar formulário, API e cálculo de realizado dos orçamentos de renda.
