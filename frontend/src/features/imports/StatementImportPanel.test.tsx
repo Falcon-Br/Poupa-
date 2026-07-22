@@ -65,6 +65,28 @@ describe('StatementImportPanel', () => {
     expect(onImport).not.toHaveBeenCalled()
   })
 
+  it('keeps an invalid-file error visible and accepts a corrected CSV', async () => {
+    const user = userEvent.setup({ applyAccept: false })
+    const invalidFile = new File(['invalid'], 'statement.txt', { type: 'text/plain' })
+    const csv = 'data,descricao,valor\n2026-07-01,Compra corrigida,-10'
+    const correctedFile = new File([csv], 'statement.csv', { type: 'text/csv' })
+    Object.defineProperty(correctedFile, 'text', { value: async () => csv })
+
+    render(<StatementImportPanel categories={categories} transactions={[]} onImport={vi.fn()} />)
+
+    await user.upload(screen.getByLabelText(/selecionar arquivo csv/i), invalidFile)
+
+    expect(screen.getByRole('alert')).toHaveTextContent(/selecione um arquivo csv/i)
+
+    fireEvent.change(screen.getByLabelText(/selecionar arquivo csv/i), { target: { files: [] } })
+    expect(screen.getByRole('alert')).toHaveTextContent(/selecione um arquivo csv/i)
+
+    await user.upload(screen.getByLabelText(/selecionar arquivo csv/i), correctedFile)
+
+    expect(await screen.findByText('Compra corrigida')).toBeInTheDocument()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
   it('paginates imported rows by ten before importing', async () => {
     const user = userEvent.setup()
     const onImport = vi.fn().mockResolvedValue(undefined)

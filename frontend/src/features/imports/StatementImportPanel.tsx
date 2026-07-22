@@ -47,9 +47,9 @@ export function StatementImportPanel({ categories, transactions, onImport, onImp
   const fileInputId = hasFile ? 'statement-file-replace' : 'statement-file-upload'
 
   async function handleFile(file: File | undefined) {
-    setMessage(null)
-
     if (!file) return
+
+    setMessage(null)
 
     if (!file.name.toLowerCase().endsWith('.csv')) {
       resetFileState()
@@ -137,6 +137,15 @@ export function StatementImportPanel({ categories, transactions, onImport, onImp
 
       <input id={fileInputId} className="statement-file-input" accept=".csv,text/csv" type="file" onChange={handleFileChange} />
 
+      {message ? (
+        <p
+          className={message.tone === 'success' ? 'form-success' : 'form-error'}
+          role={message.tone === 'error' ? 'alert' : 'status'}
+        >
+          {message.text}
+        </p>
+      ) : null}
+
       {!hasFile ? (
         <label
           className={`statement-file-drop${isDragging ? ' is-dragging' : ''}`}
@@ -200,7 +209,6 @@ export function StatementImportPanel({ categories, transactions, onImport, onImp
           )}
 
           <div className="import-preview-actions">
-            {message ? <p className={message.tone === 'success' ? 'form-success' : 'form-error'}>{message.text}</p> : null}
             <button
               className="primary-action"
               disabled={isProcessing || importableCount === 0}

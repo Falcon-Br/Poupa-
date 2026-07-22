@@ -84,7 +84,7 @@ export function buildImportCandidates(
       duplicateReason: duplicateInFile
         ? 'Linha duplicada no arquivo.'
         : duplicateInHistory
-          ? 'Mesmo dia, descricao e valor ja existem.'
+          ? 'Mesmo dia, descricao, valor e tipo ja existem.'
           : undefined,
     }
   })
@@ -195,11 +195,12 @@ function isSameTransaction(transaction: Transaction, row: StatementImportRow) {
   return getTransactionDuplicateKey(transaction) === getTransactionDuplicateKey(row)
 }
 
-function getTransactionDuplicateKey(transaction: Pick<Transaction, 'occurredAt' | 'description' | 'amount'>) {
+function getTransactionDuplicateKey(transaction: Pick<Transaction, 'occurredAt' | 'description' | 'amount' | 'kind'>) {
   return [
     transaction.occurredAt,
     normalizeText(transaction.description),
     Math.round(transaction.amount * 100),
+    transaction.kind,
   ].join('|')
 }
 

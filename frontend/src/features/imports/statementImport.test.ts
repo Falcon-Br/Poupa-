@@ -102,8 +102,17 @@ Data Lancamento;Historico;Descricao;Valor;Saldo
     expect(buildImportCandidates(rows, categories, existingTransactions)).toEqual([
       expect.objectContaining({
         duplicate: true,
-        duplicateReason: 'Mesmo dia, descricao e valor ja existem.',
+        duplicateReason: 'Mesmo dia, descricao, valor e tipo ja existem.',
       }),
+    ])
+  })
+
+  it('keeps income and expense rows with equal date, description, and amount distinct', () => {
+    const rows = parseStatementCsv('data,descricao,valor\n2026-06-10,Transferencia,25\n2026-06-10,Transferencia,-25')
+
+    expect(buildImportCandidates(rows, categories, [])).toEqual([
+      expect.objectContaining({ kind: 'variable_income', duplicate: false }),
+      expect.objectContaining({ kind: 'variable_expense', duplicate: false }),
     ])
   })
 })

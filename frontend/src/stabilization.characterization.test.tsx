@@ -105,7 +105,7 @@ describe('front-end stabilization characterization', () => {
     ])
   })
 
-  it('currently treats equal income and expense rows as duplicates because kind is absent from the key', () => {
+  it('treats equal income and expense rows as distinct import candidates', () => {
     const existingExpense = transaction({
       id: 'expense',
       kind: 'variable_expense',
@@ -116,17 +116,17 @@ describe('front-end stabilization characterization', () => {
     const incomeRows = parseStatementCsv('data,descricao,valor\n2026-06-10,Transferência,25')
 
     expect(buildImportCandidates(incomeRows, categories, [existingExpense])[0]).toEqual(
-      expect.objectContaining({ kind: 'variable_income', duplicate: true }),
+      expect.objectContaining({ kind: 'variable_income', duplicate: false }),
     )
   })
 
-  it('currently hides an invalid-file error after resetting to the empty import branch', async () => {
+  it('keeps an invalid-file error visible after resetting to the empty import branch', async () => {
     const browserUser = userEvent.setup({ applyAccept: false })
     const invalidFile = new File(['invalid'], 'statement.txt', { type: 'text/plain' })
 
     render(<StatementImportPanel categories={categories} transactions={[]} onImport={vi.fn()} />)
     await browserUser.upload(screen.getByLabelText(/selecionar arquivo csv/i), invalidFile)
 
-    expect(screen.queryByText(/selecione um arquivo csv/i)).not.toBeInTheDocument()
+    expect(screen.getByRole('alert')).toHaveTextContent(/selecione um arquivo csv/i)
   })
 })
