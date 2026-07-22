@@ -12,21 +12,21 @@ Priority definition:
 
 | Requirement | Priority | Verification |
 | --- | --- | --- |
-| Authenticated server-side identity | P0 | Integration: protected endpoint accepts valid cookie, rejects missing cookie and ignores/rejects forged `userId` (task 4.10). |
+| Authenticated server-side identity | P0 | Passed: HTTPS E2E compares sanitized 401 for missing/invalid sessions; integration regressions reject forged `userId` (task 4.10). |
 | Safe session lifecycle | P0 | Integration/E2E: login rotates session; logout and reset invalidate it; production key persistence smoke test (tasks 4.1, 9.4). |
 | Adaptive password hashing | P0 | Unit/integration: new hash format and transparent upgrade of a valid legacy SHA-256 credential (tasks 4.2, 4.10). |
-| Secure password recovery | P0 | Integration: unknown-account parity, expiry, single use, token hashing and session invalidation (tasks 4.3, 4.10). |
-| Abuse and request-forgery protection | P0 | Integration: 429 thresholds and mutation rejection without antiforgery token (tasks 4.4, 4.10). |
-| Minimal account disclosure | P0 | Regression: `RequestSecurityTests.RetiredAccountDisclosureSurfaceCannotReturnThroughProgramOrRepository` and `SharingPanel` invite by name/email without UUID; negative HTTP integration remains in task 4.10. |
+| Secure password recovery | P0 | Passed: HTTPS E2E verifies unknown-account parity, expiry, single use, token hashing, session invalidation and login with the new password (tasks 4.3, 4.10). |
+| Abuse and request-forgery protection | P0 | Passed: HTTPS E2E verifies 429/Retry-After before credential evaluation and rejects authenticated mutation without antiforgery while preserving storage (tasks 4.4, 4.10). |
+| Minimal account disclosure | P0 | Passed: source regression and HTTPS E2E prove `/api/users` and `/api/auth/local` unavailable without PII disclosure; family invites remain name/email only (tasks 4.8, 4.10). |
 
 ## tenant-data-authorization
 
 | Requirement | Priority | Verification |
 | --- | --- | --- |
-| Owner-scoped resource access | P0 | Parameterized IDOR integration suite for every user-owned repository/use case (tasks 4.5, 4.6). |
+| Owner-scoped resource access | P0 | Passed: parameterized repository coverage plus HTTPS E2E compare foreign/missing transaction deletion and preserve the foreign row (tasks 4.5, 4.6, 4.10). |
 | Sync ownership enforcement | P0 | Integration: forged sync envelope/payload owner fails without cross-tenant mutation (tasks 6.3, 6.9). |
-| Household role authorization | P0 | Integration: non-member access and member role escalation are denied (tasks 4.7, 4.10). |
-| Non-enumerable authorization responses | P0 | Negative contract tests compare status/body for existing and absent foreign identifiers (task 4.10). |
+| Household role authorization | P0 | Passed: HTTPS E2E denies member role escalation, preserves the role and returns no membership data to outsiders (tasks 4.7, 4.10). |
+| Non-enumerable authorization responses | P0 | Passed: HTTPS E2E compares status/body for foreign and absent transaction/household identifiers without cross-tenant mutation or disclosure (task 4.10). |
 | Ownership integrity in storage | P0 | PostgreSQL integration: invalid/missing owner violates FK/constraint and rolls back atomically (tasks 3.5, 3.8). |
 
 ## reliable-offline-sync

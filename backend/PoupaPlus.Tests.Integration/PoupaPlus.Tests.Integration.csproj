@@ -26,6 +26,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\PoupaPlus.Api\PoupaPlus.Api.csproj" />
     <ProjectReference Include="..\PoupaPlus.Infrastructure\PoupaPlus.Infrastructure.csproj" />
   </ItemGroup>
 

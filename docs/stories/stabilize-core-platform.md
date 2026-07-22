@@ -61,7 +61,7 @@ O produto permanece um monólito implantável. O back-end será organizado em AP
 - [x] Fase 1 — Baseline, rastreabilidade e testes de caracterização (tarefas 1.1–1.7).
 - [x] Fase 2 — Fundação do monólito modular (tarefas 2.1–2.8).
 - [x] Fase 3 — Schema versionado e integridade (tarefas 3.1–3.8).
-- [ ] Fase 4 — Identidade, autorização e superfície P0 (tarefas 4.1–4.10).
+- [x] Fase 4 — Identidade, autorização e superfície P0 (tarefas 4.1–4.10).
 - [ ] Fase 5 — Correções financeiras (tarefas 5.1–5.10).
 - [ ] Fase 6 — Sincronização bidirecional (tarefas 6.1–6.9).
 - [ ] Fase 7 — Confiabilidade e acessibilidade do front-end (tarefas 7.1–7.8).
@@ -150,6 +150,8 @@ O produto permanece um monólito implantável. O back-end será organizado em AP
 | 2026-07-20 | 1.6 | Identidade server-side, isolamento IDOR e políticas familiares de leitura e gestão concluídos. | Dex (`@dev`) |
 | 2026-07-20 | 1.7 | Superfícies legadas de identidade/diretório removidas e convites familiares desacoplados de UUIDs de conta. | Dex (`@dev`) |
 | 2026-07-20 | 1.8 | Assets públicos inseguros removidos; precache e upgrade do service worker protegidos por gate automatizado. | Dex (`@dev`) |
+| 2026-07-22 | 1.9 | Fase 4 concluída com cobertura E2E HTTP negativa para identidade, CSRF, enumeração, IDOR, reset, rate limit e isolamento familiar. | Dex (`@dev`) |
+
 ## Dev Agent Record
 
 ### Agent Model Used
@@ -159,7 +161,7 @@ Codex / GPT-5
 ### Debug Log References
 
 - `dotnet build backend/PoupaPlus.slnx -m:1 -v:minimal`: aprovado; permanece o aviso NU1903 registrado para a tarefa 8.7.
-- `dotnet test backend/PoupaPlus.Tests.Integration/PoupaPlus.Tests.Integration.csproj`: 56 testes aprovados com PostgreSQL 17 descartável, incluindo ownership negativo, colisões de UUID, sync forjado, escalada familiar e acesso por não membro.
+- `dotnet test backend/PoupaPlus.Tests.Integration/PoupaPlus.Tests.Integration.csproj`: 65 testes aprovados com PostgreSQL 17 descartável, incluindo 9 cenários E2E negativos contra a API real em HTTPS para sessão, enumeração, reset, CSRF, IDOR, rate limit, rotas retiradas e isolamento familiar.
 - `dotnet test backend/PoupaPlus.Tests/PoupaPlus.Tests.csproj` e arquitetura: 61 testes unitários/API e 5 testes de arquitetura aprovados.
 - Gates front-end aprovados: lint, typecheck, 58 testes Vitest e build Vite; permanece o warning de chunk de 860,75 kB para otimização posterior.
 - Regressões encontradas e corrigidas: reader aberto no rollback de reset, ordem da constraint no backfill e empacotamento do fixture anonimizado.
@@ -182,6 +184,7 @@ Codex / GPT-5
 - Upserts financeiros rejeitam colisões cross-user, deletes estrangeiros são indistinguíveis de recursos ausentes e o payload de sync ignora identidade forjada.
 - Proprietários canônicos e membros `owner` gerenciam convites, papéis e remoções; membros comuns só leem, externos não recebem dados e o proprietário canônico é imutável.
 - Mutações com sessão exigem `X-CSRF-TOKEN`; CORS de produção é allowlist HTTPS com credenciais, e login, registro, recuperação e sync possuem limites independentes com resposta 429/Retry-After.
+- A superfície P0 foi exercitada fim a fim por processo HTTPS real com certificado efêmero fixado: respostas não enumeráveis, tokens de reset expirados/reutilizados, revogação de sessão, CSRF sem mutação, 429 antes de validar credenciais, IDOR e escalada familiar permanecem bloqueados.
 - As rotas `/api/auth/local` e `/api/users`, seus use cases e operações de repositório foram removidos; convites familiares usam nome/email e nunca associam uma conta por UUID informado pelo cliente.
 - Protótipos `frontend/public/stitch` deixaram o artefato público; screenshots documentais foram movidos para `docs/assets`, o cache Workbox foi versionado e o upgrade remove caches legados contendo protótipos ou scripts de styling executáveis remotos.
 
@@ -201,6 +204,9 @@ Codex / GPT-5
 - `backend/PoupaPlus.slnx`
 - `backend/PoupaPlus.Tests/Finance/StabilizationCharacterizationTests.cs`
 - `backend/PoupaPlus.Tests.Integration/PoupaPlus.Tests.Integration.csproj`
+- `backend/PoupaPlus.Tests.Integration/E2E/ApiProcess.cs`
+- `backend/PoupaPlus.Tests.Integration/E2E/SecurityE2EClient.cs`
+- `backend/PoupaPlus.Tests.Integration/E2E/SecurityNegativeE2ETests.cs`
 - `backend/PoupaPlus.Tests.Integration/Infrastructure/CurrentSchemaTests.cs`
 - `backend/PoupaPlus.Tests.Integration/Infrastructure/PostgresFixture.cs`
 - `backend/PoupaPlus.Tests.Integration/Infrastructure/RepresentativeRestoreTests.cs`
