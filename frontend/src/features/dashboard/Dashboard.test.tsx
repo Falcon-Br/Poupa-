@@ -419,6 +419,67 @@ describe('Dashboard', () => {
     expect(screen.getByText('Observação interna do registro')).toBeInTheDocument()
   })
 
+  it('projects the next month from fixed expenses in the selected reference month only', () => {
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date('2026-06-15T12:00:00.000Z'))
+    const snapshot: FinanceSnapshot = {
+      ...emptySnapshot,
+      predictableIncomes: [{
+        id: 'income-1',
+        userId: 'user-1',
+        description: 'Salário',
+        amount: 1000,
+        frequency: 'monthly',
+      }],
+      transactions: [
+        {
+          id: 'historical-fixed',
+          userId: 'user-1',
+          kind: 'fixed_expense',
+          description: 'Conta histórica',
+          amount: 300,
+          occurredAt: '2026-05-10',
+          createdAt: '2026-05-10T12:00:00.000Z',
+        },
+        {
+          id: 'reference-fixed',
+          userId: 'user-1',
+          kind: 'fixed_expense',
+          description: 'Conta de junho',
+          amount: 450,
+          occurredAt: '2026-06-10',
+          createdAt: '2026-06-10T12:00:00.000Z',
+        },
+      ],
+    }
+
+    render(
+      <Dashboard
+        snapshot={snapshot}
+        isOnline
+        onAddBudget={vi.fn().mockResolvedValue(undefined)}
+        onAddGoal={vi.fn().mockResolvedValue(undefined)}
+        onDeleteBudget={vi.fn().mockResolvedValue(undefined)}
+        onDeleteGoal={vi.fn().mockResolvedValue(undefined)}
+        onDeleteTransactions={vi.fn().mockResolvedValue(undefined)}
+        onLogout={vi.fn()}
+        onUpdateBudget={vi.fn().mockResolvedValue(undefined)}
+        onUpdateGoal={vi.fn().mockResolvedValue(undefined)}
+        categoryTools={<section>Categorias</section>}
+        planningTools={<div>Planejamento rapido</div>}
+        importTools={<section>Importacao</section>}
+        sharingTools={<section>Compartilhamento</section>}
+      >
+        <button type="button">Novo lancamento</button>
+      </Dashboard>,
+    )
+
+    const projectionPanel = screen.getByRole('heading', { name: /próximo mês/i }).closest('section')
+
+    expect(projectionPanel).not.toBeNull()
+    expect(within(projectionPanel!).getByText('R$ 550,00')).toBeInTheDocument()
+  })
+
   it('compares complete current and previous calendar months in financial insights', () => {
     vi.useFakeTimers()
     vi.setSystemTime(new Date('2026-01-15T12:00:00.000Z'))

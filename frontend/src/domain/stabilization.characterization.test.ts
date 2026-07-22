@@ -49,14 +49,14 @@ describe('financial stabilization characterization', () => {
     ])
   })
 
-  it('currently accumulates fixed expenses from every historical period in the projection', () => {
+  it('projects fixed expenses only from the selected reference period', () => {
     const predictableIncomes: PredictableIncome[] = []
     const transactions = [
       transaction({ id: 'may', kind: 'fixed_expense', amount: 300, occurredAt: '2026-05-10' }),
       transaction({ id: 'june', kind: 'fixed_expense', amount: 450, occurredAt: '2026-06-10' }),
     ]
 
-    expect(projectNextMonth(predictableIncomes, transactions).expenses).toBe(750)
+    expect(projectNextMonth(predictableIncomes, transactions, '2026-06').expenses).toBe(450)
   })
 
   it('characterizes categorized income as the association required by income budgets', () => {

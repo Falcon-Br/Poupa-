@@ -216,10 +216,11 @@ export function summarizeExpensesByDayAndCategory(
 export function projectNextMonth(
   predictableIncomes: PredictableIncome[],
   transactions: Transaction[],
+  referenceMonth: string,
 ): MonthlySummary {
   const income = predictableIncomes.reduce((total, item) => total + item.amount, 0)
   const expenses = transactions
-    .filter((transaction) => transaction.kind === 'fixed_expense')
+    .filter((transaction) => transaction.kind === 'fixed_expense' && isInMonth(transaction.occurredAt, referenceMonth))
     .reduce((total, transaction) => total + transaction.amount, 0)
 
   return {

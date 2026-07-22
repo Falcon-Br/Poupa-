@@ -42,7 +42,7 @@ public sealed class StabilizationCharacterizationTests
     }
 
     [Fact]
-    public void ProjectNextMonth_CurrentlyAccumulatesFixedExpensesAcrossHistoricalPeriods()
+    public void ProjectNextMonth_UsesOnlyFixedExpensesFromTheReferencePeriod()
     {
         TransactionRecord[] transactions =
         [
@@ -50,9 +50,9 @@ public sealed class StabilizationCharacterizationTests
             NewTransaction(TransactionKind.FixedExpense, 450m, new DateOnly(2026, 6, 10))
         ];
 
-        var result = FinanceCalculator.ProjectNextMonth([], transactions);
+        var result = FinanceCalculator.ProjectNextMonth([], transactions, 2026, 6);
 
-        Assert.Equal(750m, result.Expenses);
+        Assert.Equal(450m, result.Expenses);
     }
 
     [Fact]

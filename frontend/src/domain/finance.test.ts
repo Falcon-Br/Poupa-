@@ -112,8 +112,17 @@ describe('finance domain', () => {
     const predictableIncomes: PredictableIncome[] = [
       { id: 'p1', userId: 'u1', description: 'Salario', amount: 5200, frequency: 'monthly' },
     ]
+    const historicalFixedExpense: Transaction = {
+      id: 'historical-rent',
+      userId: 'u1',
+      kind: 'fixed_expense',
+      description: 'Aluguel histórico',
+      amount: 300,
+      occurredAt: '2026-05-05',
+      createdAt: '2026-05-05T10:00:00.000Z',
+    }
 
-    expect(projectNextMonth(predictableIncomes, transactions)).toEqual({
+    expect(projectNextMonth(predictableIncomes, [...transactions, historicalFixedExpense], '2026-06')).toEqual({
       income: 5200,
       expenses: 1400,
       balance: 3800,

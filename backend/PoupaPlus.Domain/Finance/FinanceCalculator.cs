@@ -55,11 +55,16 @@ public static class FinanceCalculator
 
     public static MonthlySummary ProjectNextMonth(
         IEnumerable<PredictableIncome> predictableIncomes,
-        IEnumerable<TransactionRecord> transactions)
+        IEnumerable<TransactionRecord> transactions,
+        int referenceYear,
+        int referenceMonth)
     {
         var income = predictableIncomes.Sum(item => item.Amount);
         var fixedExpenses = transactions
-            .Where(transaction => transaction.Kind is TransactionKind.FixedExpense)
+            .Where(transaction =>
+                transaction.Kind is TransactionKind.FixedExpense
+                && transaction.OccurredAt.Year == referenceYear
+                && transaction.OccurredAt.Month == referenceMonth)
             .Sum(transaction => transaction.Amount);
 
         return new MonthlySummary(income, fixedExpenses, income - fixedExpenses);

@@ -80,8 +80,18 @@ public sealed class FinanceCalculatorTests
         [
             new(Guid.NewGuid(), UserId, "Salario", 5200m, "monthly")
         ];
+        var historicalFixedExpense = NewTransaction(
+            TransactionKind.FixedExpense,
+            "Aluguel histórico",
+            300m,
+            HomeId,
+            new DateOnly(2026, 5, 5));
 
-        var result = FinanceCalculator.ProjectNextMonth(predictableIncomes, Transactions);
+        var result = FinanceCalculator.ProjectNextMonth(
+            predictableIncomes,
+            [.. Transactions, historicalFixedExpense],
+            2026,
+            6);
 
         Assert.Equal(new MonthlySummary(5200m, 1400m, 3800m), result);
     }

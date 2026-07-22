@@ -163,8 +163,8 @@ export function Dashboard({
   const dailyExpenseSeries = dailyExpenseBreakdown.series
   const hasDailyExpenses = dailyExpenses.some((item) => item.total > 0)
   const projection = useMemo(
-    () => projectNextMonth(snapshot.predictableIncomes, snapshot.transactions),
-    [snapshot.predictableIncomes, snapshot.transactions],
+    () => projectNextMonth(snapshot.predictableIncomes, snapshot.transactions, month),
+    [month, snapshot.predictableIncomes, snapshot.transactions],
   )
   const insights = useMemo(
     () => createFinancialInsights(snapshot.transactions, snapshot.categories, snapshot.goals, month),

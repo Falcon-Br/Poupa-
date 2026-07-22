@@ -464,9 +464,17 @@ app.MapGet("/api/summaries/monthly", async (int year, int month, GetMonthlyFinan
     return Results.Ok(result.Value);
 }).RequireAuthorization();
 
-app.MapGet("/api/projections/next-month", async (GetNextMonthProjection getProjection, CancellationToken cancellationToken) =>
+app.MapGet("/api/projections/next-month", async (int year, int month, GetNextMonthProjection getProjection, CancellationToken cancellationToken) =>
 {
-    return Results.Ok(await getProjection.ExecuteAsync(cancellationToken));
+    var result = await getProjection.ExecuteAsync(
+        new GetNextMonthProjectionQuery(year, month),
+        cancellationToken);
+    if (result.IsFailure)
+    {
+        return Results.BadRequest(new ApiError(result.Error.Code, result.Error.Message));
+    }
+
+    return Results.Ok(result.Value);
 }).RequireAuthorization();
 
 app.Run();

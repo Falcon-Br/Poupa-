@@ -38,6 +38,27 @@ public sealed class FinanceController(
     }
 
     [HttpGet("projections/next-month")]
-    public async Task<ActionResult<MonthlySummary>> GetNextMonth(CancellationToken cancellationToken)
-        => Ok(await getProjection.ExecuteAsync(cancellationToken));
+    public async Task<ActionResult<MonthlySummary>> GetNextMonth(
+        [FromQuery] int year,
+        [FromQuery] int month,
+        CancellationToken cancellationToken)
+    {
+        var result = await getProjection.ExecuteAsync(
+            new GetNextMonthProjectionQuery(year, month),
+            cancellationToken);
+        if (result.IsSuccess)
+        {
+            return Ok(result.Value);
+        }
+
+        var problem = new ProblemDetails
+        {
+            Status = StatusCodes.Status400BadRequest,
+            Title = "Request validation failed",
+            Detail = result.Error.Message,
+            Type = "https://httpstatuses.com/400"
+        };
+        problem.Extensions["code"] = result.Error.Code;
+        return BadRequest(problem);
+    }
 }
