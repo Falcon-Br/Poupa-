@@ -209,7 +209,7 @@ describe('Dashboard', () => {
     expect(screen.getByText(/nenhuma meta cadastrada/i)).toBeInTheDocument()
   })
 
-  it('manages budgets from the budget tab with automatic allocation and contextual actions', async () => {
+  it('manages budgets with explicit allocation without promising unsupported automation', async () => {
     const onAddBudget = vi.fn().mockResolvedValue(undefined)
     const onDeleteBudget = vi.fn().mockResolvedValue(undefined)
     const snapshot: FinanceSnapshot = {
@@ -272,6 +272,7 @@ describe('Dashboard', () => {
     expect(screen.getByRole('heading', { name: /orçamento mensal/i })).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Mercado' }).closest('article')).toHaveAttribute('data-over-limit', 'true')
     expect(screen.getByText(/acima do limite/i)).toBeInTheDocument()
+    expect(screen.queryByText(/^automático$/i)).not.toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('button', { name: /ações do orçamento mercado/i }))
     fireEvent.click(screen.getByRole('menuitem', { name: /excluir/i }))
@@ -279,6 +280,7 @@ describe('Dashboard', () => {
     expect(onDeleteBudget).toHaveBeenCalledWith('budget-food')
 
     fireEvent.click(screen.getByRole('button', { name: /^novo orçamento$/i }))
+    expect(screen.queryByRole('checkbox', { name: /orçamento automático/i })).not.toBeInTheDocument()
     fireEvent.change(screen.getByLabelText(/nome da categoria/i), { target: { value: 'Estudos' } })
     fireEvent.change(screen.getByLabelText(/^valor mensal$/i), { target: { value: '50000' } })
     fireEvent.click(screen.getByRole('button', { name: /salvar orçamento/i }))
@@ -289,7 +291,7 @@ describe('Dashboard', () => {
       monthlyAmount: 500,
       allocationMode: 'percentage',
       allocationValue: 50,
-      isAutomatic: true,
+      isAutomatic: false,
       limitAmount: 250,
     }))
   })

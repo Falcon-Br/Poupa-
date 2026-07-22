@@ -1424,7 +1424,6 @@ function BudgetCard({
 
       <div className="goal-card-footer budget-goal-footer">
         <span>{remaining >= 0 ? `${currency.format(remaining)} disponível` : `${currency.format(Math.abs(remaining))} excedido`}</span>
-        <strong>{budget.isAutomatic ? 'Automático' : 'Manual'}</strong>
       </div>
     </article>
   )
@@ -1449,7 +1448,6 @@ function BudgetModalForm({
   const [allocationMode, setAllocationMode] = useState<BudgetInput['allocationMode']>(budget?.allocationMode ?? 'percentage')
   const [allocationValue, setAllocationValue] = useState(budget ? (budget.allocationMode === 'fixed' ? formatCurrencyInput(budget.allocationValue) : String(budget.allocationValue)) : '50')
   const [preset, setPreset] = useState<BudgetInput['preset']>(budget?.preset ?? 'essential')
-  const [isAutomatic, setIsAutomatic] = useState(budget?.isAutomatic ?? true)
   const [error, setError] = useState<string | null>(null)
   const [isSaving, setIsSaving] = useState(false)
   const selectedCategory = categories.find((category) => category.id === categoryId)
@@ -1478,7 +1476,7 @@ function BudgetModalForm({
       allocationMode,
       allocationValue: parsedAllocation,
       preset: allocationMode === 'preset' ? preset : 'custom',
-      isAutomatic,
+      isAutomatic: false,
     }
     const validation = validateBudgetInput(input)
 
@@ -1509,11 +1507,6 @@ function BudgetModalForm({
         Valor mensal
         <input inputMode="decimal" value={monthlyAmount} onChange={(event) => setMonthlyAmount(maskCurrencyInput(event.target.value))} placeholder="0,00" />
       </label>
-      <label className="toggle-line">
-        <input type="checkbox" checked={isAutomatic} onChange={(event) => setIsAutomatic(event.target.checked)} />
-        Ativar orçamento automático
-      </label>
-
       <div className="modal-kind-grid budget-mode-grid" role="group" aria-label="Tipo de distribuição">
         <button className={allocationMode === 'percentage' ? 'active' : ''} type="button" onClick={() => setAllocationMode('percentage')}>Porcentagem</button>
         <button className={allocationMode === 'fixed' ? 'active' : ''} type="button" onClick={() => setAllocationMode('fixed')}>Valor fixo</button>
