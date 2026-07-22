@@ -57,6 +57,12 @@ public sealed class FullMigrationLifecycleTests(PostgresFixture fixture)
             Assert.Equal(countBefore, await ScalarAsync<long>(connectionString, "SELECT count(*) FROM transactions"));
             Assert.Equal(sumBefore, await ScalarAsync<decimal>(connectionString, "SELECT sum(amount) FROM transactions"));
             Assert.Equal(1, await ScalarAsync<int>(connectionString, "SELECT count(*) FROM transactions WHERE kind = 'fixed_income'"));
+            Assert.Equal(1, await ScalarAsync<int>(connectionString, "SELECT count(*) FROM transactions WHERE kind = 'fixed_expense'"));
+            Assert.Equal(1, await ScalarAsync<int>(connectionString, "SELECT count(*) FROM transactions WHERE kind = 'variable_expense'"));
+            Assert.Equal(4000m, await ScalarAsync<decimal>(connectionString, "SELECT sum(amount) FROM transactions WHERE kind = 'fixed_income'"));
+            Assert.Equal(1200m, await ScalarAsync<decimal>(connectionString, "SELECT sum(amount) FROM transactions WHERE kind = 'fixed_expense'"));
+            Assert.Equal(350.50m, await ScalarAsync<decimal>(connectionString, "SELECT sum(amount) FROM transactions WHERE kind = 'variable_expense'"));
+            Assert.Equal(0, await ScalarAsync<int>(connectionString, "SELECT count(*) FROM transactions WHERE kind = 'variable_income'"));
 
             var rerun = await runner.ApplyAsync();
             Assert.Equal(0, rerun.AppliedCount);

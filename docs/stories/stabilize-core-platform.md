@@ -62,7 +62,7 @@ O produto permanece um monólito implantável. O back-end será organizado em AP
 - [x] Fase 2 — Fundação do monólito modular (tarefas 2.1–2.8).
 - [x] Fase 3 — Schema versionado e integridade (tarefas 3.1–3.8).
 - [x] Fase 4 — Identidade, autorização e superfície P0 (tarefas 4.1–4.10).
-- [ ] Fase 5 — Correções financeiras (tarefas 5.1–5.10).
+- [x] Fase 5 — Correções financeiras (tarefas 5.1–5.10).
 - [ ] Fase 6 — Sincronização bidirecional (tarefas 6.1–6.9).
 - [ ] Fase 7 — Confiabilidade e acessibilidade do front-end (tarefas 7.1–7.8).
 - [ ] Fase 8 — Hardening operacional, desempenho e dependências (tarefas 8.1–8.8).
@@ -160,6 +160,7 @@ O produto permanece um monólito implantável. O back-end será organizado em AP
 | 2026-07-22 | 1.16 | Importação CSV mantém erros acessíveis durante reset/cancelamento e distingue duplicidades por tipo financeiro. | Dex (`@dev`) |
 | 2026-07-22 | 1.17 | Ciclo de categorias concluído com update/delete, bloqueio referencial atômico e manutenção offline acessível. | Dex (`@dev`) |
 | 2026-07-22 | 1.18 | Promessa de orçamento automático inexistente removida; distribuição permanece explícita e o marcador legado é desativado nas gravações. | Dex (`@dev`) |
+| 2026-07-22 | 1.19 | Fase 5 concluída com matriz de regressão financeira, ordenação unitária direta e contagens/somas pós-migração por classificação. | Dex (`@dev`) |
 
 ## Dev Agent Record
 
@@ -172,9 +173,10 @@ Codex / GPT-5
 - `dotnet build backend/PoupaPlus.slnx -m:1 -v:minimal`: aprovado; permanece o aviso NU1903 registrado para a tarefa 8.7.
 - `dotnet test backend/PoupaPlus.Tests.Integration/PoupaPlus.Tests.Integration.csproj`: 71 testes aprovados com PostgreSQL 17 descartável, incluindo o E2E HTTPS de round trip dos quatro tipos financeiros, `details` e categorias aplicáveis de renda em create, update via sync, read e import.
 - `dotnet test backend/PoupaPlus.Tests/PoupaPlus.Tests.csproj` e arquitetura: 73 testes unitários/API e 5 testes de arquitetura aprovados.
-- Gates front-end aprovados: lint, typecheck, 76 testes Vitest e build Vite/PWA; permanece o warning de chunk de 864,35 kB para otimização posterior.
+- Gates front-end aprovados: lint, typecheck, 77 testes Vitest e build Vite/PWA; permanece o warning de chunk de 864,35 kB para otimização posterior.
 - Regressões encontradas e corrigidas: reader aberto no rollback de reset, ordem da constraint no backfill e empacotamento do fixture anonimizado.
 - Regressão de componente confirma que orçamentos não exibem status nem controle de automação inexistente e que novas gravações desativam o campo legado.
+- Matriz da fase 5 auditada em unit/application, integração/migração e componente; o ciclo baseline→atual preserva contagens e somas globais e por classificação presente.
 - Gate PWA aprovado no build: precache reduzido de 32 para 8 entradas; verificação do bundle e simulação de upgrade confirmam exclusão/purga de `stitch` e Tailwind remoto, preservando caches seguros.
 - CodeRabbit indisponível porque o serviço WSL configurado retornou `E_ACCESSDENIED`; o pre-commit aplicou degradação graciosa para revisão manual e gates locais completos.
 - Verificação visual responsiva dos painéis CSV e categorias não pôde ser automatizada porque o runtime do navegador integrado falhou ao inicializar; o servidor local respondeu HTTP 200 e as regressões de componente cobrem alerta, cancelamento e seleção corrigida.
@@ -205,6 +207,7 @@ Codex / GPT-5
 - A importação CSV mantém feedback de arquivo inválido visível e anunciado mesmo após reset ou cancelamento do seletor; a chave de duplicidade inclui o tipo financeiro, preservando receitas e despesas semanticamente distintas com mesma data, descrição e valor.
 - Categorias agora possuem update/delete em controller, use cases, repository e sync; a exclusão bloqueia atomicamente referências de transações/orçamentos com `409 CATEGORY_IN_USE`, enquanto o IndexedDB replica a regra e oferece confirmação e erro acessíveis.
 - O orçamento deixou de exibir Automático/Manual e de oferecer o toggle sem comportamento; porcentagem, valor fixo e predefinições continuam explícitos, e create/update gravam isAutomatic como false por compatibilidade de contrato.
+- A fase 5 possui cobertura rastreada para cada regressão; o ordenador recente tem teste unitário imutável direto e as migrações validam contagem/soma total, contagens por tipo e somas por classificação financeira presente.
 - As rotas `/api/auth/local` e `/api/users`, seus use cases e operações de repositório foram removidos; convites familiares usam nome/email e nunca associam uma conta por UUID informado pelo cliente.
 - Protótipos `frontend/public/stitch` deixaram o artefato público; screenshots documentais foram movidos para `docs/assets`, o cache Workbox foi versionado e o upgrade remove caches legados contendo protótipos ou scripts de styling executáveis remotos.
 
@@ -244,6 +247,7 @@ Codex / GPT-5
 - `frontend/src/domain/finance.ts`
 - `frontend/src/domain/finance.test.ts`
 - `frontend/src/domain/transactions.ts`
+- `frontend/src/domain/transactions.test.ts`
 - `frontend/src/features/dashboard/Dashboard.tsx`
 - `frontend/src/features/dashboard/Dashboard.test.tsx`
 - `frontend/src/features/transactions/TransactionForm.tsx`

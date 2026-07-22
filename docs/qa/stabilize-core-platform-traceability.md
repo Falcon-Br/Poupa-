@@ -52,7 +52,23 @@ Priority definition:
 | Local civil date correctness | P1 | Passed: shared civil clock helper, characterization and component regressions preserve the Manaus day after 20:00, refresh transaction defaults across midnight and select the local dashboard month at a UTC boundary (tasks 1.6, 5.5). |
 | Deterministic recent ordering | P2 | Passed: shared immutable ordering uses occurrence date descending, creation timestamp descending and ID ascending; Dexie and dashboard regressions prove newest-first snapshot, stable ties, visible limit and pagination (tasks 1.6, 5.6). |
 | Actionable and accurate CSV import | P1 | Passed: Vitest/component regressions keep invalid-file feedback visible and announced through reset/cancel, accept a corrected CSV, preserve same-type duplicate detection and distinguish equal income/expense rows by financial kind (tasks 1.6, 5.7). |
-| Consistent category lifecycle | P1 | Unit/integration/component: one defaults source and explicit delete-in-use rule (tasks 1.4, 3.6, 5.8). |
+| Consistent category lifecycle | P1 | Passed: application, PostgreSQL repository/sync, IndexedDB and component tests enforce one defaults source and the explicit delete-in-use rule (tasks 1.4, 3.6, 5.8). |
+
+### Phase 5 regression coverage
+
+| Task | Unit / application | Integration / migration | Component |
+| --- | --- | --- | --- |
+| 5.1 Financial kind and details round trip | Domain/use-case and client payload tests | PostgreSQL repository plus HTTPS create/update/read/import/sync E2E | Dashboard details view |
+| 5.2 Complete month comparison | Finance-domain month and year-rollover tests | Not applicable: deterministic calculation consumes an injected complete snapshot | Dashboard insights |
+| 5.3 Reference-period projection | .NET domain/application and front-end domain tests | Repository query receives the bounded civil period | Dashboard projection |
+| 5.4 Categorized income budget | Transaction use-case and client payload tests | HTTPS/PostgreSQL round trip | Transaction form and Dashboard budget actual |
+| 5.5 Local civil dates | Injected clock unit tests | Not applicable: date-only behavior is client-local | Transaction form and Dashboard month boundary |
+| 5.6 Deterministic recent ordering | Pure immutable comparator test | IndexedDB snapshot characterization | Dashboard visible limit and pagination |
+| 5.7 Accurate CSV feedback and duplicates | Parser/candidate unit tests | Not applicable: import preview is client-local; persisted kinds are covered by 5.1 | Import panel recovery |
+| 5.8 Category lifecycle | Application use-case tests | PostgreSQL repository/sync and IndexedDB lifecycle tests | Category settings error and confirmation flows |
+| 5.9 Honest budget controls | Not applicable: no automation rule exists | Not applicable: legacy field remains contract-compatible and disabled | Dashboard omits unsupported automation control/status |
+
+`TransactionKindMigrationTests` and `FullMigrationLifecycleTests` compare transaction counts and monetary sums before and after the versioned migration; the latter also verifies post-migration sums per financial kind.
 
 ## modular-backend-architecture
 
@@ -94,5 +110,5 @@ Priority definition:
 ## Coverage status
 
 - Baseline evidence: `docs/qa/stabilize-core-platform-baseline.md`.
-- Existing automated coverage: finance domain, front-end finance/data/components (46 front-end + 6 back-end tests).
+- Current automated gates: 77 front-end, 73 unit/API .NET, 71 PostgreSQL integration/E2E and 5 architecture tests; phase 5 regressions are mapped above.
 - Missing automated coverage is intentionally assigned to concrete OpenSpec tasks above; release remains blocked until every P0 and P1 verification is executable and green.
